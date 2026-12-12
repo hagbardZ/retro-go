@@ -313,15 +313,18 @@ static void system_monitor_task(void *arg)
             }
         }
 
-        if (statistics.lastTick < rg_system_timer() - app.tickTimeout)
+        /* Don't flag/shame/panic an app that is already shutting down: during
+         * shutdown_cleanup() the main task legitimately stops ticking (e.g.
+         * waiting for keys to be released), and MENU is typically still held. */
+        if (!exitCalled && statistics.lastTick < rg_system_timer() - app.tickTimeout)
         {
             // App hasn't ticked in a while, listen for MENU presses to give feedback to the user
-            if (rg_input_wait_for_key(RG_KEY_MENU, true, 1000))
+            if (rg_input_wait_for_key(RG_KEY_MENU, true, 1000) && !exitCalled)
             {
                 const char *message = "App unresponsive... Hold MENU to quit!";
                 // Drawing at this point isn't safe. But the alternative is being frozen...
                 rg_gui_draw_text(RG_GUI_CENTER, RG_GUI_CENTER, 0, message, C_RED, C_BLACK, RG_TEXT_BIGGER);
-                if (!rg_input_wait_for_key(RG_KEY_MENU, false, 2000))
+                if (!rg_input_wait_for_key(RG_KEY_MENU, false, 2000) && !exitCalled)
                     RG_PANIC("Application terminated!"); // We're not in a nice state, don't normal exit
             }
         }

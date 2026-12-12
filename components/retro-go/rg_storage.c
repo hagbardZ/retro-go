@@ -743,6 +743,11 @@ int rg_tusb_printf(const char *format, ...)
 static usb_phy_handle_t rg_usb_phy = NULL;
 static int rg_usb_mount_count = 0;
 static bool rg_usb_tinyusb_started = false;
+/* Set by rg_storage_usb_deinit() before unmounting: stops the MSC event task
+ * from mounting/reconciling (its tuh_task keeps running after deinit, and
+ * without this stop flag the reconcile pass would remount sticks that deinit
+ * just unmounted, racing the rest of shutdown). */
+static volatile bool rg_usb_msc_stopped = false;
 
 /* TinyUSB MSC -> FatFs VFS (/usb0, /usb1, ...). Mounting is deferred to
  * rg_usb_msc_event_task: tuh_msc_mount_cb runs in tuh_task context, and
@@ -900,6 +905,12 @@ static const ff_diskio_impl_t rg_tiny_msc_disk_impl = {
 
 static void rg_tiny_msc_mount(uint8_t daddr)
 {
+    if (rg_tiny_msc_find_daddr(daddr))
+    {
+        RG_LOGW("rg_usb: MSC addr %u already mounted, ignoring duplicate mount", daddr);
+        return;
+    }
+
     int slot = -1;
     for (int i = 0; i < RG_USB_MAX_DEVICES; i++)
         if (!rg_usb_msc_devices[i])
@@ -1016,12 +1027,44 @@ static void rg_usb_msc_event_task(void *arg)
 {
     (void)arg;
     rg_usb_msc_event_t event;
-    while (xQueueReceive(rg_usb_msc_queue, &event, portMAX_DELAY) == pdTRUE)
+    for (;;)
     {
-        if (event.connected)
-            rg_tiny_msc_mount(event.daddr);
-        else
-            rg_tiny_msc_unmount(event.daddr);
+        if (xQueueReceive(rg_usb_msc_queue, &event, pdMS_TO_TICKS(1000)) == pdTRUE)
+        {
+            if (rg_usb_msc_stopped)
+                continue; // shutting down: deinit owns (un)mounting now
+            if (event.connected)
+                rg_tiny_msc_mount(event.daddr);
+            else
+                rg_tiny_msc_unmount(event.daddr);
+            continue;
+        }
+
+        if (rg_usb_msc_stopped)
+            continue;
+
+        /* Reconcile VFS mounts against the TinyUSB MSC drivers once a second.
+         * This recovers sticks plugged in while running whose mount callback
+         * or queue delivery was missed (full queue, transient enumeration
+         * error), instead of requiring a cold restart with the stick already
+         * plugged in, and drops stale entries for unplugged sticks.
+         * tuh_msc_mounted() is already called from non-tuh_task contexts by
+         * the diskio callbacks above, so polling it here is consistent. */
+        for (uint8_t addr = 1; addr <= CFG_TUH_DEVICE_MAX; addr++)
+        {
+            bool msc_mounted = tuh_msc_mounted(addr);
+            rg_tiny_msc_t *dev = rg_tiny_msc_find_daddr(addr);
+            if (msc_mounted && !dev)
+            {
+                RG_LOGW("rg_usb: reconciling missed MSC mount (addr %u)", addr);
+                rg_tiny_msc_mount(addr);
+            }
+            else if (!msc_mounted && dev)
+            {
+                RG_LOGW("rg_usb: reconciling missed MSC umount (addr %u)", addr);
+                rg_tiny_msc_unmount(addr);
+            }
+        }
     }
 }
 
@@ -1132,6 +1175,7 @@ static void rg_storage_usb_init(void)
     if (rg_usb_tinyusb_started)
         return;
     rg_usb_tinyusb_started = true;
+    rg_usb_msc_stopped = false;
 
     rg_usb_msc_queue = xQueueCreate(8, sizeof(rg_usb_msc_event_t));
     if (rg_usb_msc_queue && xTaskCreate(rg_usb_msc_event_task, "rg_usb_event", 6144, NULL, 4, NULL) != pdPASS)
@@ -1149,6 +1193,9 @@ static void rg_storage_usb_init(void)
 
 static void rg_storage_usb_deinit(void)
 {
+    /* Stop the event task first so its reconcile pass cannot remount (or
+     * double-unmount) devices while we unmount them here. */
+    rg_usb_msc_stopped = true;
 #if defined(RG_INPUT_USB_GAMEPAD)
     rg_usb_hid_deinit();
 #endif

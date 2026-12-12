@@ -7,6 +7,24 @@
 
 static cJSON *config_root = NULL;
 static bool safe_mode = false;
+static rg_mutex_t *settings_mutex = NULL;
+
+/* The settings tree is a single global cJSON document. Background tasks
+ * (e.g. the MP3 player's session-save worker) may commit concurrently with
+ * the foreground task (e.g. update_boot_config() inside
+ * rg_system_switch_app()), and a cJSON_Print() racing a tree mutation can
+ * crash. Serialize all public entry points with one mutex. Internal helpers
+ * (json_root) assume the lock is already held and never take it themselves. */
+static bool settings_take(void)
+{
+    return !settings_mutex || rg_mutex_take(settings_mutex, -1);
+}
+
+static void settings_give(void)
+{
+    if (settings_mutex)
+        rg_mutex_give(settings_mutex);
+}
 
 
 static cJSON *json_root(const char *name, bool set_dirty)
@@ -70,6 +88,11 @@ static cJSON *json_root(const char *name, bool set_dirty)
 
 static void update_value(const char *section, const char *key, cJSON *new_value)
 {
+    if (!settings_take())
+    {
+        cJSON_Delete(new_value);
+        return;
+    }
     cJSON *obj = cJSON_GetObjectItem(json_root(section, 0), key);
     if (obj == NULL)
         cJSON_AddItemToObject(json_root(section, 1), key, new_value);
@@ -77,10 +100,13 @@ static void update_value(const char *section, const char *key, cJSON *new_value)
         cJSON_ReplaceItemInObject(json_root(section, 1), key, new_value);
     else
         cJSON_Delete(new_value);
+    settings_give();
 }
 
 void rg_settings_init(bool _safe_mode)
 {
+    if (!settings_mutex)
+        settings_mutex = rg_mutex_create();
     config_root = cJSON_CreateObject();
     safe_mode = _safe_mode;
     json_root(NS_GLOBAL, 0);
@@ -90,6 +116,9 @@ void rg_settings_init(bool _safe_mode)
 void rg_settings_commit(void)
 {
     if (!config_root || safe_mode)
+        return;
+
+    if (!settings_take())
         return;
 
     for (cJSON *branch = config_root->child; branch; branch = branch->next)
@@ -118,10 +147,13 @@ void rg_settings_commit(void)
     }
 
     rg_storage_commit();
+    settings_give();
 }
 
 void rg_settings_reset(void)
 {
+    if (!settings_take())
+        return;
     RG_LOGI("Clearing settings...\n");
     rg_storage_delete(RG_BASE_PATH_CONFIG);
     rg_storage_mkdir(RG_BASE_PATH_CONFIG);
@@ -130,14 +162,21 @@ void rg_settings_reset(void)
         cJSON_Delete(config_root);
         config_root = cJSON_CreateObject();
     }
+    settings_give();
 }
 
 bool rg_settings_get_boolean(const char *section, const char *key, bool default_value)
 {
+    if (!settings_take())
+        return default_value;
     cJSON *obj = cJSON_GetObjectItem(json_root(section, 0), key);
+    bool result;
     if (cJSON_IsNumber(obj)) // Backwards compatible with plain numbers
-        return obj->valueint != 0;
-    return cJSON_IsBool(obj) ? cJSON_IsTrue(obj) : default_value;
+        result = obj->valueint != 0;
+    else
+        result = cJSON_IsBool(obj) ? cJSON_IsTrue(obj) : default_value;
+    settings_give();
+    return result;
 }
 
 void rg_settings_set_boolean(const char *section, const char *key, bool value)
@@ -147,8 +186,12 @@ void rg_settings_set_boolean(const char *section, const char *key, bool value)
 
 double rg_settings_get_number(const char *section, const char *key, double default_value)
 {
+    if (!settings_take())
+        return default_value;
     cJSON *obj = cJSON_GetObjectItem(json_root(section, 0), key);
-    return cJSON_IsNumber(obj) ? obj->valuedouble : default_value;
+    double result = cJSON_IsNumber(obj) ? obj->valuedouble : default_value;
+    settings_give();
+    return result;
 }
 
 void rg_settings_set_number(const char *section, const char *key, double value)
@@ -158,10 +201,16 @@ void rg_settings_set_number(const char *section, const char *key, double value)
 
 char *rg_settings_get_string(const char *section, const char *key, const char *default_value)
 {
+    if (!settings_take())
+        return default_value ? strdup(default_value) : NULL;
     cJSON *obj = cJSON_GetObjectItem(json_root(section, 0), key);
+    char *result;
     if (cJSON_IsString(obj))
-        return strdup(obj->valuestring);
-    return default_value ? strdup(default_value) : NULL;
+        result = strdup(obj->valuestring);
+    else
+        result = default_value ? strdup(default_value) : NULL;
+    settings_give();
+    return result;
 }
 
 void rg_settings_set_string(const char *section, const char *key, const char *value)
@@ -171,10 +220,17 @@ void rg_settings_set_string(const char *section, const char *key, const char *va
 
 void rg_settings_delete(const char *section, const char *key)
 {
+    if (!settings_take())
+        return;
     cJSON_DeleteItemFromObject(json_root(section, 1), key);
+    settings_give();
 }
 
 bool rg_settings_exists(const char *section, const char *key)
 {
-    return cJSON_GetObjectItem(json_root(section, 0), key) != NULL;
+    if (!settings_take())
+        return false;
+    bool result = cJSON_GetObjectItem(json_root(section, 0), key) != NULL;
+    settings_give();
+    return result;
 }

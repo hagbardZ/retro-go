@@ -1803,8 +1803,10 @@ static void bluetooth_menu(void)
 
 static rg_gui_event_t bluetooth_update_cb(rg_gui_option_t *option, rg_gui_event_t event)
 {
-    // Bluetooth output selection is a Launcher-only setting
-    if (!rg_system_get_app()->isLauncher)
+    // Bluetooth output selection is a Launcher/MP3-Player setting (the
+    // music player is where users pair headphones while playing)
+    rg_app_t *bt_app = rg_system_get_app();
+    if (!bt_app->isLauncher && !(bt_app->configNs && strcmp(bt_app->configNs, "mp3-player") == 0))
     {
         option->flags = RG_DIALOG_FLAG_HIDDEN;
         return RG_DIALOG_VOID;
@@ -2384,7 +2386,7 @@ void rg_gui_options_menu(void)
         #if RG_SCREEN_BACKLIGHT
         {0, _("Brightness"),    "-", RG_DIALOG_FLAG_NORMAL, &brightness_update_cb},
         #endif
-        #ifdef RG_BLUETOOTH_WROOM // WROOM-32 BT bridge; hidden outside the Launcher by bluetooth_update_cb
+        #ifdef RG_BLUETOOTH_WROOM // WROOM-32 BT bridge; hidden outside Launcher/MP3 Player by bluetooth_update_cb
         {0, _("Bluetooth"),     "-", RG_DIALOG_FLAG_NORMAL, &bluetooth_update_cb},
         #endif
         {0, _("Volume"),        "-", RG_DIALOG_FLAG_NORMAL, &volume_update_cb},

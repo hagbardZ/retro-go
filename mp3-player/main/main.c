@@ -93,11 +93,19 @@ static bool session_random;
 static bool session_repeat;
 static volatile bool session_dirty;
 static volatile bool session_saving;
+/* Set at shutdown (after the final flush): the save worker parks itself and
+ * never touches rg_settings/storage again, so it cannot race the boot-config
+ * commit in rg_system_switch_app() or storage deinit during cleanup. */
+static volatile bool session_stop;
 
 static char (*playlist)[RG_PATH_MAX + 1] = NULL;
 static int playlist_count = 0;
 static int playlist_capacity = 0;
 static int playlist_index = -1;
+/* USB mount count the current playlist was built for (-1 = never scanned).
+ * Compared against rg_storage_usb_mount_count() to detect sticks that are
+ * plugged/unplugged while the player is running. */
+static int last_usb_mount_count = -1;
 static bool random_mode = false;
 static bool repeat_mode = false;
 
@@ -1531,7 +1539,7 @@ else
     else
         snprintf(buffer, sizeof(buffer), "Track: -");
     rg_gui_draw_text(RG_GUI_CENTER, 182, 0, buffer, C_WHITE, C_BLACK, RG_TEXT_ALIGN_CENTER);
-    snprintf(buffer, sizeof(buffer), "A=Play/Pause B=Repeat Y=Choose MENU=Exit");
+    snprintf(buffer, sizeof(buffer), "A=Play/Pause B=Repeat Y=Choose MENU=Menu");
     rg_gui_draw_text(RG_GUI_CENTER, 204, 0, buffer, C_SILVER, C_BLACK, RG_TEXT_ALIGN_CENTER);
     snprintf(buffer, sizeof(buffer), "UP/DOWN=Track L/R=Seek 5s X=Random");
     rg_gui_draw_text(RG_GUI_CENTER, 218, 0, buffer, C_SILVER, C_BLACK, RG_TEXT_ALIGN_CENTER);
@@ -1570,35 +1578,248 @@ static bool load_playlist(void)
     playlist_count = 0;
     playlist_index = -1;
 
+    /* No RG_SCANDIR_STAT here: ESP-IDF's FatFs VFS always sets dirent d_type,
+     * and stat()-ing every file (especially over USB MSC) makes a full
+     * recursive scan of a stick painfully slow. */
     rg_storage_scandir(MUSIC_PATH, playlist_scandir_cb, NULL, RG_SCANDIR_FILES | RG_SCANDIR_RECURSIVE | RG_SCANDIR_SORT);
 
     char usb_path[RG_PATH_MAX];
     for (int slot = 0; slot < 4; slot++)
     {
         snprintf(usb_path, sizeof(usb_path), "%s%d", RG_STORAGE_USB_MOUNT_PATH, slot);
-        if (!rg_storage_exists(usb_path))
-            continue;
-        RG_LOGI("load_playlist: scanning %s", usb_path);
+        /* No rg_storage_exists() gate here: stat()/access() on a VFS mount
+         * root ("/usb0") fails on ESP-IDF FatFs (empty subpath) even though
+         * opendir() works, which silently excluded every USB track from the
+         * playlist. scandir() on an unmounted slot simply finds nothing. */
+        int before = playlist_count;
         rg_storage_scandir(usb_path, playlist_scandir_cb, NULL, RG_SCANDIR_FILES | RG_SCANDIR_RECURSIVE | RG_SCANDIR_SORT);
+        RG_LOGI("load_playlist: scanning %s -> %d track(s)", usb_path, playlist_count - before);
     }
 
     RG_LOGI("load_playlist: %d track(s) in %s and USB drives", playlist_count, MUSIC_PATH);
+    last_usb_mount_count = rg_storage_usb_mount_count();
     return playlist_count > 0;
 }
 
-static void set_playlist_index(const char *path)
+static bool set_playlist_index(const char *path)
 {
     playlist_index = -1;
     if (!path || !*path)
-        return;
+        return false;
     for (int i = 0; i < playlist_count; i++)
     {
         if (strcmp(playlist[i], path) == 0)
         {
             playlist_index = i;
+            return true;
+        }
+    }
+    return false;
+}
+
+/* Point playlist_index at `path`, rebuilding the playlist once if the track
+ * is not in it (e.g. it was picked from a stick that mounted after the last
+ * scan). Without this, a USB track picked from a stale playlist would keep
+ * playlist_index == -1 and track-end advance would jump to the first SD
+ * track instead of the next USB track. */
+static bool index_track(const char *path)
+{
+    if (set_playlist_index(path))
+    {
+        RG_LOGI("index_track: %s -> index %d/%d", path, playlist_index + 1, playlist_count);
+        return true;
+    }
+    RG_LOGW("index_track: %s not in playlist (%d track(s)), rescanning", path, playlist_count);
+    load_playlist();
+    bool found = set_playlist_index(path);
+    RG_LOGI("index_track: after rescan %s found=%d index %d/%d", path, found, playlist_index + 1, playlist_count);
+    return found;
+}
+
+/* If the number of mounted USB drives changed since the playlist was built
+ * (stick hot-plugged/unplugged while running), rebuild the playlist and
+ * restore the index of the currently playing track. Returns true if the
+ * playlist was refreshed. */
+static bool refresh_playlist_if_usb_changed(void)
+{
+    if (rg_storage_usb_mount_count() == last_usb_mount_count)
+        return false;
+
+    char keep[RG_PATH_MAX + 1];
+    strncpy(keep, current_file, sizeof(keep) - 1);
+    keep[sizeof(keep) - 1] = '\0';
+
+    load_playlist();
+    if (keep[0])
+        set_playlist_index(keep);
+    RG_LOGI("playlist: USB mount count changed, refreshed (%d track(s), index %d)",
+            playlist_count, playlist_index);
+    return true;
+}
+
+/* Device key of a track path: the slot digit for /usbN paths, 0 for anything
+ * else (SD card). Two tracks are on the same device iff their keys match.
+ * load_playlist() appends SD tracks first, then each USB slot in order, so
+ * tracks of one device always form one contiguous playlist block. */
+static char device_key(const char *path)
+{
+    size_t len = strlen(RG_STORAGE_USB_MOUNT_PATH);
+    if (path && strncmp(path, RG_STORAGE_USB_MOUNT_PATH, len) == 0 && path[len])
+        return path[len];
+    return 0;
+}
+
+static bool same_device(const char *a, const char *b)
+{
+    return device_key(a) == device_key(b);
+}
+
+/* Contiguous [lo, hi] block of playlist entries on the same device as the
+ * entry at `index`. Returns false if index is out of range. */
+static bool device_block_for(int index, int *lo, int *hi)
+{
+    if (index < 0 || index >= playlist_count)
+        return false;
+    int l = index, h = index;
+    while (l > 0 && same_device(playlist[l - 1], playlist[index]))
+        l--;
+    while (h < playlist_count - 1 && same_device(playlist[h + 1], playlist[index]))
+        h++;
+    *lo = l;
+    *hi = h;
+    return true;
+}
+
+/* Make sure playlist_index points at current_file. If the current track is
+ * not in the playlist (stale scan, e.g. stick mounted after the last load)
+ * and it lives under a scanned root, rebuild the playlist once and retry. */
+static void ensure_current_indexed(void)
+{
+    if (playlist_index >= 0 && playlist_index < playlist_count &&
+        strcmp(playlist[playlist_index], current_file) == 0)
+        return;
+    if (set_playlist_index(current_file))
+        return;
+    if (media_root_path(current_file))
+    {
+        load_playlist();
+        set_playlist_index(current_file);
+    }
+}
+
+/* Sequential next track: stays within the current device's playlist block,
+ * wrapping inside the block at its end (USB -> next USB, not first SD).
+ * Falls back to combined-playlist behaviour when the current track is not
+ * indexed. */
+static int next_track_index(void)
+{
+    if (playlist_count <= 0)
+        return -1;
+    int lo, hi;
+    if (device_block_for(playlist_index, &lo, &hi))
+        return playlist_index >= hi ? lo : playlist_index + 1;
+    return 0;
+}
+
+static int prev_track_index(void)
+{
+    if (playlist_count <= 0)
+        return -1;
+    int lo, hi;
+    if (device_block_for(playlist_index, &lo, &hi))
+        return playlist_index <= lo ? hi : playlist_index - 1;
+    return playlist_count - 1;
+}
+
+/* Fallback advance used when the current track is not in the playlist at
+ * all: play the next/previous MP3 in the current track's own directory
+ * (same device, e.g. next track on the USB stick). Directory contents are
+ * scanned on demand, so this works even if the playlist scan missed the
+ * stick entirely. Returns true if a track was started. */
+typedef struct
+{
+    char (*list)[RG_PATH_MAX + 1];
+    int count;
+    int capacity;
+} dir_list_t;
+
+static int dir_list_cb(const rg_scandir_t *entry, void *arg)
+{
+    dir_list_t *dir = (dir_list_t *)arg;
+    if (!entry->is_file || !is_mp3_file(entry->path))
+        return RG_SCANDIR_CONTINUE;
+    if (dir->count >= dir->capacity)
+    {
+        int new_capacity = dir->capacity ? dir->capacity * 2 : 32;
+        char (*new_list)[RG_PATH_MAX + 1] = realloc(dir->list, (size_t)new_capacity * (RG_PATH_MAX + 1));
+        if (!new_list)
+            return RG_SCANDIR_STOP;
+        dir->list = new_list;
+        dir->capacity = new_capacity;
+    }
+    strncpy(dir->list[dir->count], entry->path, RG_PATH_MAX);
+    dir->list[dir->count][RG_PATH_MAX] = '\0';
+    dir->count++;
+    return RG_SCANDIR_CONTINUE;
+}
+
+static int cmp_track_path(const void *a, const void *b)
+{
+    return strcmp((const char *)a, (const char *)b);
+}
+
+static bool play_adjacent_in_same_dir(int step)
+{
+    char dir[RG_PATH_MAX];
+    char next[RG_PATH_MAX + 1];
+    dir_list_t list = {0};
+    int index = -1, target;
+
+    if (!current_file[0])
+        return false;
+    strncpy(dir, current_file, sizeof(dir) - 1);
+    dir[sizeof(dir) - 1] = '\0';
+    char *slash = strrchr(dir, '/');
+    if (!slash)
+        return false;
+    if (slash == dir)
+        slash[1] = '\0';
+    else
+        *slash = '\0';
+
+    rg_storage_scandir(dir, dir_list_cb, &list, RG_SCANDIR_FILES);
+    if (list.count == 0)
+    {
+        free(list.list);
+        return false;
+    }
+    qsort(list.list, (size_t)list.count, RG_PATH_MAX + 1, cmp_track_path);
+    for (int i = 0; i < list.count; i++)
+    {
+        if (strcmp(list.list[i], current_file) == 0)
+        {
+            index = i;
             break;
         }
     }
+    if (index < 0)
+    {
+        free(list.list);
+        return false;
+    }
+    target = step > 0 ? (index + 1) % list.count : (index + list.count - 1) % list.count;
+    strncpy(next, list.list[target], RG_PATH_MAX);
+    next[RG_PATH_MAX] = '\0';
+    free(list.list);
+
+    RG_LOGI("play_adjacent_in_same_dir: %s (%+d) -> %s", current_file, step, next);
+    if (!open_mp3(next))
+        return false;
+    index_track(next);
+    playing = true;
+    draw_state();
+    save_session_request();
+    return true;
 }
 
 static bool play_track(int index)
@@ -1626,6 +1847,12 @@ static void save_session_worker(void *arg)
 {
     for (;;)
     {
+        if (session_stop)
+        {
+            /* Shutdown finished: park without touching settings/storage. */
+            for (;;)
+                rg_task_delay(1000);
+        }
         rg_task_delay(10);
         if (!session_dirty || session_saving)
             continue;
@@ -1654,7 +1881,7 @@ static void save_session_worker(void *arg)
  * so the MP3 decode loop is never blocked by SD/config I/O. */
 static void save_session_request(void)
 {
-    if (!current_file[0] || !mp3_input_ptr || session_saving)
+    if (!current_file[0] || !mp3_input_ptr || session_saving || session_stop)
         return;
 
     uint64_t current_byte = (uint64_t)mp3_stream_offset + (uint64_t)(mp3_input_ptr - mp3_stream);
@@ -1670,14 +1897,17 @@ static void save_session_request(void)
     session_dirty = true;
 }
 
-/* Wait for any in-flight save to finish (used at shutdown). */
+/* Wait for any in-flight save to finish (used at shutdown/exit). */
 static void save_session_flush(void)
 {
     int64_t deadline = rg_system_timer() + 3000000;
     while (session_dirty || session_saving)
     {
         if (rg_system_timer() >= deadline)
+        {
+            RG_LOGW("save_session_flush: timed out (dirty=%d saving=%d)", session_dirty, session_saving);
             break;
+        }
         rg_task_delay(10);
     }
 }
@@ -1688,19 +1918,107 @@ static void event_handler(int event, void *arg)
     {
         save_session_request();
         save_session_flush();
+        /* Final state is on disk and shutdown_cleanup() is about to unmount
+         * storage: park the worker so it cannot write settings afterwards. */
+        session_stop = true;
+        /* Close the playing file before the volume is unmounted underneath
+         * it (open files on a FatFs volume being unmounted is not safe). */
+        if (mp3_file)
+        {
+            fclose(mp3_file);
+            mp3_file = NULL;
+        }
     }
+}
+
+/* Index of the n-th USB-stick track in the playlist, or -1 if there is none.
+ * USB tracks are playlist entries whose path is under RG_STORAGE_USB_MOUNT_PATH
+ * (device_key() != 0). */
+static int nth_usb_index(int n)
+{
+    for (int i = 0; i < playlist_count; i++)
+    {
+        if (device_key(playlist[i]) != 0)
+        {
+            if (n == 0)
+                return i;
+            n--;
+        }
+    }
+    return -1;
+}
+
+static int usb_track_count(void)
+{
+    int count = 0;
+    for (int i = 0; i < playlist_count; i++)
+        if (device_key(playlist[i]) != 0)
+            count++;
+    return count;
 }
 
 static bool play_random_track(void)
 {
     if (playlist_count <= 0)
         return false;
+
+    ensure_current_indexed();
+    refresh_playlist_if_usb_changed();
+    ensure_current_indexed();
+
+    /* Random pool: USB stick tracks only while a stick is mounted, otherwise
+     * the whole playlist (SD card). */
+    int usb_count = usb_track_count();
+    if (usb_count == 0 && rg_storage_usb_mount_count() > 0)
+    {
+        /* A stick is mounted but the playlist has no USB tracks: the scan
+         * must be stale, rebuild once and recount before falling back. */
+        RG_LOGW("play_random_track: %d drive(s) mounted but no USB tracks in playlist, rescanning",
+                rg_storage_usb_mount_count());
+        load_playlist();
+        usb_count = usb_track_count();
+    }
+    if (usb_count > 0)
+    {
+        if (usb_count == 1)
+            return play_track(nth_usb_index(0));
+        int index = playlist_index;
+        for (int attempt = 0; attempt < 8; attempt++)
+        {
+            int candidate = nth_usb_index((int)(esp_random() % (uint32_t)usb_count));
+            if (candidate >= 0 && candidate != playlist_index)
+            {
+                index = candidate;
+                break;
+            }
+        }
+        if (index == playlist_index)
+        {
+            /* All attempts hit the current track: take the next USB track
+             * after it (wrapping within the USB pool), or the first USB
+             * track when the current track is not on USB. */
+            int next = -1;
+            for (int i = playlist_index + 1; i < playlist_count; i++)
+            {
+                if (device_key(playlist[i]) != 0)
+                {
+                    next = i;
+                    break;
+                }
+            }
+            index = next >= 0 ? next : nth_usb_index(0);
+        }
+        RG_LOGI("play_random_track: USB pool (%d track(s)), picked %d/%d",
+                usb_count, index + 1, playlist_count);
+        return play_track(index);
+    }
+
     if (playlist_count == 1)
         return play_track(0);
     int index = playlist_index;
     for (int attempt = 0; attempt < 8; attempt++)
     {
-        int candidate = esp_random() % playlist_count;
+        int candidate = (int)(esp_random() % (uint32_t)playlist_count);
         if (candidate != playlist_index)
         {
             index = candidate;
@@ -1715,6 +2033,11 @@ static bool play_random_track(void)
 static void handle_track_finished(void)
 {
     playing = false;
+    /* The stick may have been plugged/unplugged since the last scan: refresh
+     * and re-index the finished track so advance goes to the next track on
+     * the same device (not back to the first SD track). */
+    refresh_playlist_if_usb_changed();
+    ensure_current_indexed();
     if (playlist_count > 0)
     {
         if (repeat_mode && playlist_index >= 0)
@@ -1733,7 +2056,7 @@ static void handle_track_finished(void)
             }
             return;
         }
-        int index = playlist_index + 1 >= playlist_count ? 0 : playlist_index + 1;
+        int index = next_track_index();
         if (random_mode)
         {
             RG_LOGI("handle_track_finished: random mode, picking a random track");
@@ -1745,7 +2068,11 @@ static void handle_track_finished(void)
             }
             return;
         }
-        RG_LOGI("handle_track_finished: advancing to %d/%d", index + 1, playlist_count);
+        RG_LOGI("handle_track_finished: finished %s (index %d/%d random=%d repeat=%d), advancing to %d/%d",
+                rg_basename(current_file), playlist_index + 1, playlist_count,
+                random_mode, repeat_mode, index + 1, playlist_count);
+        if (playlist_index < 0 && play_adjacent_in_same_dir(1))
+            return;
         if (!play_track(index))
         {
             draw_text_centered(100, "Playback finished");
@@ -1770,6 +2097,43 @@ static void picker_task(void *arg)
     RG_LOGI("picker_task: done, result=%p", (void *)filename);
 }
 
+/* START+SELECT (MENU) opens this in-place menu, like rg_gui_game_menu() does
+ * in the emulators, instead of exiting/rebooting straight to the launcher.
+ * "Quit to Launcher" keeps the old exit behaviour (flush session, then exit
+ * via the normal app-switch reboot). */
+static void open_menu(void)
+{
+    const rg_gui_option_t choices[] = {
+        {1000, "Resume", NULL, RG_DIALOG_FLAG_NORMAL, NULL},
+        {2000, "Options", NULL, RG_DIALOG_FLAG_NORMAL, NULL},
+        {3000, "About", NULL, RG_DIALOG_FLAG_NORMAL, NULL},
+        {4000, "Quit to Launcher", NULL, RG_DIALOG_FLAG_NORMAL, NULL},
+        RG_DIALOG_END
+    };
+    bool was_playing = playing;
+    intptr_t sel;
+
+    rg_audio_set_mute(true);
+    sel = rg_gui_dialog("MP3 Player", choices, 0);
+    switch (sel)
+    {
+        case 2000:
+            rg_gui_options_menu();
+            break;
+        case 3000:
+            rg_gui_about_menu();
+            break;
+        case 4000:
+            save_session_request();
+            save_session_flush();
+            rg_system_exit(); // noreturn
+            break;
+        default: // Resume or cancelled
+            break;
+    }
+    rg_audio_set_mute(!was_playing);
+}
+
 static void play_loop(void)
 {
     uint32_t prev_keys = 0;
@@ -1777,6 +2141,7 @@ static void play_loop(void)
     int redraw_ticks = 0;
     while (true)
     {
+        int64_t loop_start = rg_system_timer();
         uint32_t keys = rg_input_read_gamepad();
 
         /* If the file picker task just finished, consume its result */
@@ -1791,7 +2156,9 @@ static void play_loop(void)
             {
                 if (open_mp3(filename))
                 {
-                    set_playlist_index(filename);
+                    /* index_track rebuilds the playlist if this track is not
+                     * in it yet (stick mounted after the Y-press scan). */
+                    index_track(filename);
                     playing = true;
                     save_session_request();
                 }
@@ -1813,13 +2180,21 @@ static void play_loop(void)
             }
         }
 
+        /* Hot-plug support: if a USB stick was plugged/unplugged since the
+         * playlist was built, fold it into the playlist right away (and
+         * redraw the track counter) instead of waiting for a restart.
+         * Deferred while the picker is open to avoid concurrent scans. */
+        if (!picker_active && refresh_playlist_if_usb_changed())
+            draw_state();
+
         if (!picker_active)
         {
             if ((keys & RG_KEY_MENU) && !(prev_keys & RG_KEY_MENU))
             {
-                RG_LOGI("play_loop: MENU pressed");
+                RG_LOGI("play_loop: MENU pressed, opening menu");
                 save_session_request();
-                rg_system_exit();
+                open_menu(); // blocks; "Quit to Launcher" flushes + exits inside
+                draw_state();
             }
 
             if ((keys & RG_KEY_A) && !(prev_keys & RG_KEY_A))
@@ -1843,7 +2218,11 @@ static void play_loop(void)
             if ((keys & RG_KEY_Y) && !(prev_keys & RG_KEY_Y))
             {
                 RG_LOGI("play_loop: Y pressed, opening file picker");
-                load_playlist();
+                /* No load_playlist() here: a full recursive scan of SD+USB
+                 * before opening the picker made it feel unresponsive on
+                 * sticks with many files. The playlist catches up after the
+                 * pick via index_track()'s rescan-on-miss (and via the
+                 * periodic USB-change refresh once the picker closes). */
                 picker_active = true;
                 picker_done = false;
                 picker_result = NULL;
@@ -1874,11 +2253,11 @@ static void play_loop(void)
                 else
                 {
                     RG_LOGI("play_loop: UP pressed, next track");
-                    if (playlist_count > 0)
-                    {
-                        int index = playlist_index + 1 >= playlist_count ? 0 : playlist_index + 1;
-                        play_track(index);
-                    }
+                    ensure_current_indexed();
+                    if (playlist_index >= 0)
+                        play_track(next_track_index());
+                    else
+                        play_adjacent_in_same_dir(1);
                 }
             }
 
@@ -1892,11 +2271,11 @@ static void play_loop(void)
                 else
                 {
                     RG_LOGI("play_loop: DOWN pressed, previous track");
-                    if (playlist_count > 0)
-                    {
-                        int index = playlist_index <= 0 ? playlist_count - 1 : playlist_index - 1;
-                        play_track(index);
-                    }
+                    ensure_current_indexed();
+                    if (playlist_index >= 0)
+                        play_track(prev_track_index());
+                    else
+                        play_adjacent_in_same_dir(-1);
                 }
             }
 
@@ -1952,6 +2331,7 @@ static void play_loop(void)
         }
 
         prev_keys = keys;
+        rg_system_tick((int)(rg_system_timer() - loop_start));
         rg_task_yield();
     }
 }
@@ -2006,7 +2386,7 @@ void app_main(void)
         RG_LOGI("app_main: resuming %s byte=%u", last_track, (unsigned int)last_byte);
         if (open_mp3(last_track))
         {
-            set_playlist_index(last_track);
+            index_track(last_track);
             if (last_byte > 0)
                 seek_mp3_to_byte((size_t)last_byte);
             playing = true;
@@ -2020,7 +2400,7 @@ void app_main(void)
     {
         if (open_mp3(path))
         {
-            set_playlist_index(path);
+            index_track(path);
             playing = true;
             draw_state();
             play_loop();
@@ -2030,21 +2410,38 @@ void app_main(void)
     if (!playing)
     {
         draw_text_centered(120, "Select an MP3 file");
-        char *filename = rg_gui_file_picker("Select MP3", picker_start_path(), is_mp3_file, true, true);
-        if (!filename || !*filename)
-            rg_system_exit();
-
-        if (!open_mp3(filename))
+        /* The picker is confined to the tree it started in, so if a stick is
+         * plugged in while it is open on the SD card it cannot be reached.
+         * Re-open the picker at the USB stick when the mount count changed
+         * while the picker was up, instead of exiting. */
+        for (;;)
         {
-            rg_gui_alert("Error", "Failed to open MP3 file");
-            free(filename);
-            rg_system_exit();
-        }
-        set_playlist_index(filename);
-        free(filename);
+            int mounts_before = rg_storage_usb_mount_count();
+            char *filename = rg_gui_file_picker("Select MP3", picker_start_path(), is_mp3_file, true, true);
+            if (!filename || !*filename)
+            {
+                free(filename);
+                if (rg_storage_usb_mount_count() != mounts_before)
+                {
+                    RG_LOGI("app_main: USB mount changed while picker was open, reopening picker");
+                    refresh_playlist_if_usb_changed();
+                    continue;
+                }
+                rg_system_exit();
+            }
 
-        playing = true;
-        draw_state();
-        play_loop();
+            if (!open_mp3(filename))
+            {
+                rg_gui_alert("Error", "Failed to open MP3 file");
+                free(filename);
+                rg_system_exit();
+            }
+            index_track(filename);
+            free(filename);
+
+            playing = true;
+            draw_state();
+            play_loop();
+        }
     }
 }

@@ -16,14 +16,20 @@ the ESP32-P4 / Martendo32 target.
   included in playlists
 - **File picker** (Y) to browse and play any `.mp3` on the SD card or USB stick
 - **Playlist** of the `music/` folder and of mounted USB drives with
-  previous/next track
-- **Random play** (X) and **Repeat** (B) modes
+  previous/next track; auto-advance and previous/next stay on the same
+  device (SD card or USB stick) instead of jumping across
+- **Random play** (X) and **Repeat** (B) modes; random picks from the USB
+  stick only while one is plugged in (otherwise from the whole playlist)
 - **Seeking** by ±5 seconds (left/right) with accurate byte-based seek
 - **ID3v2** (v2.2, v2.3, v2.4) and **ID3v1/APEv2** tag reading, including
   UTF-8 text handling and numeric genre lookup (tags shown on the player screen)
 - **VBR support** via Xing/Info headers, including the 100-entry seek table,
   plus fallback bitrate sampling for accurate duration and seeking
 - **Pause / resume** (A)
+- **Menu** (START+SELECT) – in-place menu with Resume, Options, About and
+  Quit to Launcher (exiting preserves the session like before)
+- **Bluetooth** (Martendo32 WROOM targets) – pairing/output entry under
+  MENU → Options → Bluetooth, shared with the Launcher
 - **Session resume** – remembers the last track, position, random and repeat
   settings and restores them on the next launch
 - Bitrate, sample rate, audio driver and volume shown in the status bar
@@ -38,11 +44,12 @@ the ESP32-P4 / Martendo32 target.
 
 ### Playing from a USB stick
 
-1. Use a **FAT32-formatted** USB stick (the Pocket Pico / `usb_host_msc`
-   driver supports FAT and exFAT volumes).
+1. Use a **FAT32-formatted** USB stick (the TinyUSB MSC host driver on
+   ESP32-P4, `usb_host_msc` on other targets, supports FAT and exFAT volumes).
 2. Plug it into the handheld's USB host / OTG port before or while the app is
-   running. When detected it is mounted as `/usb0` (see the boot log:
-   `rg_usb: mounted /usb0`).
+   running — hot-plug is supported, no restart needed. When detected it is
+   mounted as `/usb0` (see the log: `rg_usb: mounted /usb0`) and the playlist
+   picks its tracks up automatically; unplugging removes them again.
 3. Press **Y** for the file picker and browse into the stick to play any MP3.
 4. Stick support requires the target build to define `RG_STORAGE_USBOTG_HOST`
    (enabled for the ESP32-P4 / Martendo32 targets).
@@ -94,7 +101,7 @@ app. It is implemented in `components/retro-go/rg_storage.c` and exposed by
 | Y | Open file picker |
 | Up / Down | Previous / next track |
 | Left / Right | Seek −5 s / +5 s |
-| MENU | Save and exit |
+| MENU | Open menu (Resume / Options / About / Quit to Launcher) |
 
 ## Credits
 
