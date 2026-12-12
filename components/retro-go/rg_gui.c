@@ -658,6 +658,31 @@ void rg_gui_draw_hourglass(void)
         (uint16_t*)image_hourglass.pixel_data, 0);
 }
 
+void rg_gui_draw_splash(void)
+{
+#ifdef RG_BLUETOOTH_WROOM // Martendo32 only (320x240)
+    // Splash comes from the SD card: retro-go/SplashScreen.png (no theme
+    // required), or the active theme's copy if a theme is loaded. If neither
+    // exists, fall back to the sandclock.
+    rg_image_t *splash = rg_gui_get_theme_image("SplashScreen.png");
+    if (!splash)
+    {
+        char pathbuf[RG_PATH_MAX];
+        snprintf(pathbuf, RG_PATH_MAX, "%s/SplashScreen.png", RG_BASE_PATH);
+        splash = rg_surface_load_image_file(pathbuf, 0);
+    }
+    if (splash)
+    {
+        RG_LOGI("Splash: drawing SplashScreen.png");
+        rg_gui_draw_image(0, 0, gui.screen_width, gui.screen_height, true, splash);
+        rg_surface_free(splash);
+        rg_task_delay(2000); // Hold the splash briefly at startup (~2 s)
+        return;
+    }
+#endif
+    rg_gui_draw_hourglass();
+}
+
 void rg_gui_draw_status_bars(void)
 {
     size_t max_len = gui.screen_width / 8;

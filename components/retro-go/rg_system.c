@@ -512,7 +512,7 @@ rg_app_t *rg_system_init(const rg_config_t *config)
     app.indicatorsMask = rg_settings_get_number(NS_GLOBAL, SETTING_INDICATOR_MASK, app.indicatorsMask);
     app.romPath = app.bootArgs ?: ""; // For whatever reason some of our code isn't NULL-aware, sigh..
 
-    rg_gui_draw_hourglass();
+    rg_gui_draw_splash(); // Theme splashscreen.png on Martendo32, hourglass elsewhere
 
     if (config)
     {

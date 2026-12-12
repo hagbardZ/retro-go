@@ -126,6 +126,7 @@ void rg_gui_draw_rect(int x_pos, int y_pos, int width, int height, int border_si
 void rg_gui_draw_image(int x_pos, int y_pos, int width, int height, bool resample, const rg_image_t *img);
 void rg_gui_draw_icons(void);
 void rg_gui_draw_hourglass(void); // This should be moved to system or display...
+void rg_gui_draw_splash(void); // Startup splash: SplashScreen.png from SD on Martendo32, hourglass elsewhere
 void rg_gui_draw_status_bars(void);
 void rg_gui_draw_virtual_keyboard(int x_pos, int y_pos, const rg_keyboard_layout_t *map, int cursor_pos, bool partial_redraw);
 void rg_gui_draw_input_screen(const char *title, const char *message, const char *input_buffer,

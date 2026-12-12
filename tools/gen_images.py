@@ -8,6 +8,8 @@ output = '#include "gui.h"\n\n'
 refs = ""
 
 for file in sorted(glob.glob("themes/default/*.png")):
+    if os.path.basename(file).lower() == "splashscreen.png":
+        continue  # Startup splash is loaded from the SD theme at runtime (rg_gui_draw_splash), not embedded
     with open(file, "rb") as f:
         data = f.read()
         size = len(data)
