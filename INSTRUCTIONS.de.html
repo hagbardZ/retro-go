@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Martendo32 – Spielen: Steuerung aller Emulatoren und Spiele</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+         line-height: 1.55; max-width: 880px; margin: 2em auto; padding: 0 1em; }
+  h1 { font-size: 1.7em; margin-bottom: .2em; }
+  h2 { font-size: 1.3em; margin-top: 2em; border-bottom: 1px solid #8884; padding-bottom: .2em; }
+  h3 { font-size: 1.1em; margin-top: 1.4em; }
+  table { border-collapse: collapse; margin: .6em 0 1em; width: 100%; }
+  th, td { border: 1px solid #8886; padding: .35em .6em; text-align: left; vertical-align: top; }
+  th { background: #8882; }
+  code, kbd { font-family: ui-monospace, Consolas, monospace; }
+  kbd { border: 1px solid #8888; border-bottom-width: 2px; border-radius: 4px;
+        padding: 0 .35em; background: #8882; white-space: nowrap; }
+  .note { border-left: 4px solid #888; padding: .2em 0 .2em 1em; margin: 1em 0; }
+  ul.toc { line-height: 1.9; }
+  footer { margin-top: 3em; font-size: .9em; opacity: .75; }
+</style>
+</head>
+<body>
+
+<h1>Martendo32 – Spielen</h1>
+<p>Steuerung und Spielanleitung für jeden Emulator und jedes Spiel auf dem
+Martendo32 (Retro-Go). Diese Anleitung behandelt das <strong>Spielen</strong>
+— Tastenbelegung, In-Game-Menüs, Spielstände und Sonderfunktionen. Sie
+behandelt bewusst <strong>keine</strong> Installation oder Firmware-Updates.</p>
+
+<ul class="toc">
+  <li><a href="#buttons">1. Die Tasten</a></li>
+  <li><a href="#launcher">2. Launcher</a></li>
+  <li><a href="#menu">3. Das In-Game-Menü von Retro-Go</a></li>
+  <li><a href="#consoles">4. Konsolen-Systeme</a></li>
+  <li><a href="#c64">5. Commodore 64 (frodo)</a></li>
+  <li><a href="#amiga">6. Commodore Amiga (amiga-go)</a></li>
+  <li><a href="#msx">7. MSX (fmsx)</a></li>
+  <li><a href="#psx">8. PlayStation (pcsx_rearmed)</a></li>
+  <li><a href="#3d">9. 3D-Spiele: Quake, Quake II, Duke Nukem 3D, Tomb Raider, Minecraft (ClassiCube)</a></li>
+  <li><a href="#n64">10. Nintendo 64: Super Mario 64 &amp; Mario Kart 64</a></li>
+  <li><a href="#racing">11. Rennen &amp; Action: Carmageddon, GTA Vice City, OutRun, Celeste, OpenTyrian</a></li>
+  <li><a href="#doom">12. DOOM</a></li>
+  <li><a href="#mp3">13. MP3-Player</a></li>
+  <li><a href="#usb">14. USB-Zubehör</a></li>
+</ul>
+
+<h2 id="buttons">1. Die Tasten</h2>
+<p>Der Martendo32 hat ein Steuerkreuz, die Face-Tasten <kbd>A</kbd>,
+<kbd>B</kbd>, <kbd>X</kbd>, <kbd>Y</kbd>, die Schulter-Tasten
+<kbd>L</kbd>/<kbd>R</kbd>, <kbd>START</kbd> und <kbd>SELECT</kbd>. Eigene
+MENU-/OPTION-Tasten gibt es nicht — sie sind <strong>Tastenkombinationen</strong>:</p>
+<table>
+<tr><th>Kombination</th><th>Bedeutung</th></tr>
+<tr><td><kbd>START</kbd> + <kbd>SELECT</kbd> gleichzeitig halten</td>
+    <td><strong>MENU</strong> — im Launcher: <em>About</em> (Info); im Spiel: Retro-Go-Spielmenü (in Spielen mit eigenem Menü zuerst kurzes <kbd>MENU</kbd>, siehe Spielabschnitte)</td></tr>
+<tr><td><kbd>START</kbd> + <kbd>A</kbd></td>
+    <td><strong>OPTION</strong> — im Launcher: <em>Options</em> (Optionen); im Spiel: Retro-Go-Optionen</td></tr>
+</table>
+<p class="note">Weil MENU und OPTION Kombinationen sind, benutzen manche
+Spiele stattdessen <em>Halten</em>-Gesten (z. B. <kbd>START</kbd> halten
+in amiga-go und frodo). Diese sind unten pro Spiel dokumentiert.</p>
+
+<h2 id="launcher">2. Launcher</h2>
+<table>
+<tr><th>Taste</th><th>Funktion</th></tr>
+<tr><td>Steuerkreuz hoch/runter</td><td>Auswahl bewegen</td></tr>
+<tr><td>Steuerkreuz links/rechts</td><td>Vorherige/nächste Seite; vorheriger/nächster Tab am Startbildschirm</td></tr>
+<tr><td><kbd>A</kbd></td><td>Bestätigen / Öffnen (startet das gewählte Spiel)</td></tr>
+<tr><td><kbd>B</kbd></td><td>Zurück / Abbrechen</td></tr>
+<tr><td><kbd>START</kbd></td><td>Nächster Tab</td></tr>
+<tr><td><kbd>SELECT</kbd></td><td>Vorheriger Tab</td></tr>
+<tr><td><kbd>START</kbd>+<kbd>SELECT</kbd> (MENU)</td><td><em>About</em> (Version, Build, Zielgerät; Einstellungen zurücksetzen / Debug-Menü)</td></tr>
+<tr><td><kbd>START</kbd>+<kbd>A</kbd> (OPTION)</td><td><em>Options</em> (Helligkeit, Bluetooth, Lautstärke, Themes, Sprache, Launcher-Einstellungen)</td></tr>
+</table>
+<p>Die Wahl eines Spieleintrags mit <kbd>A</kbd> bietet: <em>Resume game</em>
+(letzter Spielstand), <em>New game</em>, <em>Add/Remove favorite</em>,
+<em>Delete save</em> und <em>Properties</em> (Dateigröße, Prüfsumme, Datei
+löschen). Der Startbildschirm hat je ein Tab pro System plus
+<em>Favorites</em> und <em>Recently played</em>.</p>
+
+<h2 id="menu">3. Das In-Game-Menü von Retro-Go</h2>
+<p>Drücke im Spiel <strong>MENU</strong> (<kbd>START</kbd>+<kbd>SELECT</kbd>)
+(einige Spiele benutzen zuerst einen kurzen MENU-Druck für ihr eigenes
+Menü — siehe deren Abschnitte):</p>
+<table>
+<tr><th>Eintrag</th><th>Funktion</th></tr>
+<tr><td>Save &amp; Continue</td><td>In einem von 4 Slots speichern, weiterspielen</td></tr>
+<tr><td>Save &amp; Quit</td><td>Speichern, dann zurück zum Launcher</td></tr>
+<tr><td>Load game</td><td>Einen der 4 Slots laden</td></tr>
+<tr><td>Reset</td><td>Soft-Reset (emulierter Reset-Knopf) oder Hard-Reset</td></tr>
+<tr><td>Options</td><td>Anzeige-, Sound- und Emulator-Einstellungen des laufenden Spiels</td></tr>
+<tr><td>About</td><td>Versions- und Systeminfo</td></tr>
+<tr><td>Quit</td><td>Ohne Speichern zum Launcher zurück</td></tr>
+</table>
+<p>Unter <em>Options</em> findest du typischerweise: <em>Scaling</em>
+(Anpassen/Voll/Zoom), <em>Filter</em>, <em>Border</em>, <em>Speed</em>
+(Zeitlupe/Schnellvorlauf in 0,5×-Schritten), <em>Overclock</em> und
+<em>Emulator options</em> (Sound, Steuerung …). Einstellungen werden pro
+Spiel gespeichert. Die Tastenbelegung kannst du unter
+<em>Options → Controls</em> ändern.</p>
+<p class="note"><strong>Spiel hängt?</strong> Halte MENU
+(<kbd>START</kbd>+<kbd>SELECT</kbd>) einige Sekunden gedrückt; nach der
+Meldung „App unresponsive…“ weiterhalten, um das Spiel zu beenden.</p>
+<p><strong>Wiederherstellungsmodus:</strong> Halte <kbd>SELECT</kbd>, während
+du das Gerät einschaltest. Das Recovery-Menü bietet <em>Reset all
+settings</em>, <em>Reboot to factory</em> und <em>Reboot to launcher</em>.</p>
+
+<h2 id="consoles">4. Konsolen-Systeme</h2>
+<p>Bei den klassischen Konsolen-Emulatoren bildet das Gamepad direkt den
+Original-Controller ab. Zusatz-Tasten von Systemen mit mehr Eingaben
+(z. B. SNES X/Y/L/R) sind Teil des normalen Layouts; was auf deinem Gerät
+fehlt, erreichst du über Tastenkombinationen und kannst es unter
+<em>Options → Controls</em> im In-Game-Menü neu belegen.</p>
+<table>
+<tr><th>System</th><th>Steuerung</th></tr>
+<tr><td>NES, Game Boy, Game Boy Color, Game &amp; Watch</td>
+    <td>Steuerkreuz, <kbd>A</kbd>, <kbd>B</kbd>, <kbd>START</kbd>, <kbd>SELECT</kbd></td></tr>
+<tr><td>Game Boy Advance</td>
+    <td>Steuerkreuz, <kbd>A</kbd>/<kbd>B</kbd>, <kbd>X</kbd> oder <kbd>L</kbd> = L, <kbd>Y</kbd> oder <kbd>R</kbd> = R, <kbd>START</kbd>/<kbd>SELECT</kbd></td></tr>
+<tr><td>SNES</td>
+    <td>Steuerkreuz, <kbd>A</kbd>/<kbd>B</kbd>/<kbd>X</kbd>/<kbd>Y</kbd>, <kbd>L</kbd>/<kbd>R</kbd>, <kbd>START</kbd>/<kbd>SELECT</kbd></td></tr>
+<tr><td>Master System, Game Gear</td>
+    <td>Steuerkreuz, <kbd>A</kbd> (Button 1), <kbd>B</kbd> (Button 2), <kbd>START</kbd> (Pause)</td></tr>
+<tr><td>Mega Drive / Genesis</td>
+    <td>Steuerkreuz, <kbd>A</kbd>/<kbd>B</kbd> (+ <kbd>X</kbd> = C im 6-Button-Modus), <kbd>START</kbd>; Modus in den Emulator-Optionen wählbar</td></tr>
+<tr><td>PC Engine</td>
+    <td>Steuerkreuz, <kbd>A</kbd>/<kbd>B</kbd> (I/II), <kbd>START</kbd>/<kbd>SELECT</kbd> (Run/Select)</td></tr>
+<tr><td>ColecoVision</td>
+    <td>Steuerkreuz (Joystick), <kbd>A</kbd>/<kbd>B</kbd> (Feuer-Knöpfe), <kbd>START</kbd>/<kbd>SELECT</kbd>; Spiele mit Tastenfeld nutzen die vom Emulator angebotene Bildschirmsteuerung</td></tr>
+<tr><td>Atari Lynx</td>
+    <td>Steuerkreuz, <kbd>A</kbd>/<kbd>B</kbd>, <kbd>START</kbd>/<kbd>SELECT</kbd> (Option/Pause)</td></tr>
+<tr><td>Atari 2600 (Stella)</td>
+    <td>Steuerkreuz = Joystick, <kbd>A</kbd>/<kbd>B</kbd> = Fire, <kbd>SELECT</kbd> = Console Select, <kbd>START</kbd> = Console Reset</td></tr>
+<tr><td>Neo Geo Pocket (Color)</td>
+    <td>Steuerkreuz, <kbd>A</kbd>/<kbd>B</kbd>, <kbd>START</kbd>/<kbd>SELECT</kbd></td></tr>
+</table>
+
+<h2 id="c64">5. Commodore 64 (frodo)</h2>
+<table>
+<tr><th>Handheld-Steuerung</th><th>C64-Aktion</th></tr>
+<tr><td>Steuerkreuz</td><td>Joystick-Richtungen</td></tr>
+<tr><td><kbd>A</kbd> oder <kbd>B</kbd></td><td>Joystick-Feuer</td></tr>
+<tr><td>Kurzes <kbd>START</kbd> (Tippen, sendet beim Loslassen)</td><td>F1</td></tr>
+<tr><td><kbd>SELECT</kbd></td><td>Leerzeichen</td></tr>
+<tr><td><kbd>Y</kbd> oder <kbd>L</kbd> / <kbd>X</kbd> oder <kbd>R</kbd></td><td>F1 / Leerzeichen</td></tr>
+<tr><td><kbd>START</kbd>+<kbd>SELECT</kbd></td><td>RUN/STOP</td></tr>
+<tr><td><kbd>START</kbd>+<kbd>A</kbd> / <kbd>START</kbd>+<kbd>B</kbd></td><td>Y / N</td></tr>
+<tr><td><kbd>SELECT</kbd>+<kbd>A</kbd></td><td>Return</td></tr>
+<tr><td><kbd>START</kbd> 700 ms halten</td><td>Virtuelle C64-Tastatur öffnen</td></tr>
+<tr><td>MENU / OPTION</td><td>Retro-Go-Spielmenü / Options-Menü</td></tr>
+</table>
+<p>Manche C64-Spiele benutzen Joystick-Port 1, andere Port 2 (Standard).
+Wenn der Titelbildschirm funktioniert, das Spiel aber nicht reagiert,
+ändere <em>Joystick</em> in den Emulator-Optionen. Die Tastenkombinationen
+haben Vorrang vor dem Joystick-Feuer. <strong>Virtuelle Tastatur:</strong>
+START halten, bis sie erscheint; Steuerkreuz bewegt, <kbd>A</kbd> tippt das
+markierte Zeichen, <kbd>B</kbd> schließt. Sie bleibt offen und merkt sich
+die Cursorposition. <strong>USB-Tastatur:</strong> Buchstaben/Zahlen/
+Satzzeichen tippen (Shift wird unterstützt), Enter = Return, Backspace =
+DEL/INST, Esc = RUN/STOP, Tab = CTRL, Pfeiltasten = Joystick, Ctrl = Feuer.</p>
+
+<h2 id="amiga">6. Commodore Amiga (amiga-go)</h2>
+<table>
+<tr><th>Steuerung</th><th>Funktion</th></tr>
+<tr><td>Steuerkreuz / <kbd>A</kbd> / <kbd>B</kbd></td><td>Joystick (Port 2); <kbd>X</kbd>/<kbd>Y</kbd> = zweiter Feuerknopf</td></tr>
+<tr><td>Zweites USB-Gamepad</td><td>Spieler-2-Joystick an Port 1 (solange verbunden, tritt die Maus zurück)</td></tr>
+<tr><td>Steuerkreuz + <kbd>L</kbd>/<kbd>R</kbd></td><td>Amiga-Mausbewegung (Port 1); L/R = Mausknöpfe. Dieselben Richtungen speisen auch den Joystick</td></tr>
+<tr><td>Kurzes <kbd>START</kbd>- / <kbd>SELECT</kbd>-Tippen</td><td>Return / Leerzeichen (beim Loslassen gesendet)</td></tr>
+<tr><td><kbd>START</kbd> 700 ms halten</td><td>Bildschirm-Tastatur öffnen</td></tr>
+<tr><td><kbd>SELECT</kbd> 700 ms halten</td><td>Disketten-Auswahl (Picker) öffnen</td></tr>
+<tr><td>USB-Maus</td><td>Steuert die Amiga-Maus (relative Bewegung, linker/rechter/mittlerer Knopf)</td></tr>
+<tr><td>USB-Tastatur</td><td>Volle native Amiga-Tastatur (Workbench und Tastatur-Software funktionieren); F1–F10, Cursortasten, Caps Lock, Delete, Help und Nummernblock abgebildet; F12 öffnet das Retro-Go-Spielmenü</td></tr>
+</table>
+<h3>Bildschirm-Tastatur</h3>
+<p>Für den Einsatz ohne USB-Tastatur (funktioniert auch mit angeschlossener).
+Öffnen mit START halten oder über <em>Options → Virtual keyboard</em>:</p>
+<table>
+<tr><th>Taste</th><th>Aktion</th></tr>
+<tr><td>Steuerkreuz</td><td>Cursor bewegen</td></tr>
+<tr><td><kbd>A</kbd></td><td>Markiertes Zeichen tippen / markierte F-Taste senden</td></tr>
+<tr><td><kbd>Y</kbd></td><td>Shift-Ebene umschalten (Großbuchstaben und Symbole)</td></tr>
+<tr><td><kbd>X</kbd></td><td>Backspace (DEL)</td></tr>
+<tr><td><kbd>START</kbd> / <kbd>SELECT</kbd></td><td>Return / Leerzeichen</td></tr>
+<tr><td><kbd>B</kbd></td><td>Tastatur schließen</td></tr>
+</table>
+<p>Die sechs Reihen enthalten Ziffern, QWERTY-Buchstaben,
+<code>;</code> <code>,</code> <code>.</code> <code>/</code>, eine
+Symbolreihe (<code>- = [ ] \ ' \``</code>), deren versetzte Zeichen auf der
+Shift-Ebene und eine untere Reihe mit zehn <strong>F</strong>-Feldern —
+von links nach rechts senden diese <strong>F1–F10</strong>. Ctrl, die
+Amiga-Tasten, Help, Cursortasten und Nummernblock gibt es nur auf einer
+angeschlossenen USB-Tastatur.</p>
+<h3>Disketten wechseln</h3>
+<p>SELECT 700 ms halten (oder über <em>Options → Disk 1 / Eject disk</em>).
+Im Picker: Hoch/Runter navigieren (halten = wiederholen), Links/Rechts
+seitenweise (±10), <kbd>A</kbd> legt das markierte ADF/RP9-Image ein,
+<kbd>B</kbd> bricht ab. Der laufende Amiga erkennt gewechselte Disketten
+beim nächsten Zugriff (z. B. wenn ein Spiel oder die Workbench nach der
+nächsten Diskette fragt).</p>
+
+<h2 id="msx">7. MSX (fmsx)</h2>
+<p>Die Gamepad-Tasten bilden MSX-Joystick/Steuerung ab; Spiele, die die
+MSX-Tastatur brauchen, nutzen die Tastatursteuerung über die
+Emulator-Optionen und die Steuerungsbelegung (<em>Options → Controls</em>
+im In-Game-Menü). <strong>START</strong> und <strong>SELECT</strong>
+entsprechen den MSX-Äquivalenten, wo die Software sie benutzt.</p>
+
+<h2 id="psx">8. PlayStation (pcsx_rearmed)</h2>
+<table>
+<tr><th>Retro-Go-Eingabe</th><th>PlayStation-Eingabe</th></tr>
+<tr><td>Steuerkreuz</td><td>Steuerkreuz</td></tr>
+<tr><td><kbd>A</kbd> / <kbd>B</kbd></td><td>Kreis / Kreuz</td></tr>
+<tr><td><kbd>X</kbd> / <kbd>Y</kbd></td><td>Dreieck / Quadrat</td></tr>
+<tr><td><kbd>L</kbd> / <kbd>R</kbd></td><td>L1 / R1</td></tr>
+<tr><td><kbd>START</kbd> / <kbd>SELECT</kbd></td><td>Start / Select</td></tr>
+<tr><td>MENU / OPTION</td><td>Retro-Go-Spielmenü / Options-Menü</td></tr>
+</table>
+<p>Hinweise: L2/R2 und Analog-Sticks werden von der aktuellen Belegung nicht
+abgebildet — Spiele, die sie brauchen, sind möglicherweise nicht voll
+spielbar. Es gibt eine gemeinsame 128-KiB-Speicherkarte in Slot 1 für alle
+Spiele (In-Game-Saves) sowie normale Retro-Go-Spielstände. Für Sound gibt
+es die Einstellungen <em>Fast</em> und <em>Accurate</em>; CPU-Takt-
+Multiplikator und Frameskip können in anspruchsvollen Szenen Genauigkeit
+gegen Geschwindigkeit tauschen.</p>
+
+<h2 id="3d">9. 3D-Spiele</h2>
+
+<h3>Quake</h3>
+<table>
+<tr><th>Taste</th><th>Aktion</th></tr>
+<tr><td>Steuerkreuz</td><td>Laufen und Drehen; native Menüs bedienen</td></tr>
+<tr><td><kbd>A</kbd></td><td>Feuern; Bestätigen/Ja in Menüs</td></tr>
+<tr><td><kbd>B</kbd></td><td>Springen / hochschwimmen; Zurück/Nein in Menüs</td></tr>
+<tr><td><kbd>X</kbd> / <kbd>START</kbd> (halten)</td><td>Runterschwimmen</td></tr>
+<tr><td><kbd>Y</kbd> / <kbd>SELECT</kbd></td><td>Nächste Waffe</td></tr>
+<tr><td><kbd>L</kbd>/<kbd>R</kbd></td><td>Seitwärts laufen (Strafe)</td></tr>
+<tr><td>Kurzes MENU / MENU 500 ms halten</td><td>Quake-Menü / Retro-Go-Spielmenü</td></tr>
+<tr><td>OPTION 500 ms halten</td><td>Retro-Go-Optionsmenü</td></tr>
+</table>
+
+<h3>Quake II</h3>
+<table>
+<tr><th>Taste</th><th>Aktion</th></tr>
+<tr><td>Steuerkreuz hoch/runter</td><td>Vorwärts / rückwärts laufen</td></tr>
+<tr><td>Steuerkreuz links/rechts</td><td>Links / rechts drehen</td></tr>
+<tr><td><kbd>A</kbd></td><td>Feuern</td></tr>
+<tr><td><kbd>B</kbd></td><td>Springen</td></tr>
+<tr><td><kbd>X</kbd> (halten)</td><td>Ducken</td></tr>
+<tr><td><kbd>Y</kbd></td><td>Gewähltes Inventar-Item benutzen</td></tr>
+<tr><td><kbd>L</kbd>/<kbd>R</kbd></td><td>Seitwärts links / rechts</td></tr>
+<tr><td><kbd>START</kbd> / <kbd>SELECT</kbd></td><td>Nächstes Inventar-Item / nächste Waffe</td></tr>
+<tr><td>Kurzes MENU / MENU 500 ms halten</td><td>Quake-II-Menü / Retro-Go-Spielmenü</td></tr>
+<tr><td>OPTION (falls vorhanden)</td><td>Retro-Go-Optionen</td></tr>
+</table>
+<p>In Quake-II-Menüs: Steuerkreuz navigiert, <kbd>A</kbd> bestätigt (auch
+die Quit-Abfrage, dann zurück zum Launcher), <kbd>B</kbd> geht zurück.</p>
+
+<h3>Duke Nukem 3D</h3>
+<table>
+<tr><th>Taste</th><th>Aktion</th></tr>
+<tr><td>Steuerkreuz hoch/runter/links/rechts</td><td>Vorwärts/rückwärts laufen, links/rechts drehen</td></tr>
+<tr><td><kbd>A</kbd></td><td>Waffe feuern</td></tr>
+<tr><td><kbd>B</kbd></td><td>Springen / runterschwimmen / runterfliegen</td></tr>
+<tr><td><kbd>X</kbd> (oder OPTION)</td><td>Ducken / hochschwimmen / hochfliegen</td></tr>
+<tr><td><kbd>Y</kbd></td><td>Jetpack umschalten</td></tr>
+<tr><td><kbd>L</kbd>/<kbd>R</kbd></td><td>Seitwärts links / rechts</td></tr>
+<tr><td><kbd>SELECT</kbd></td><td>Waffe wechseln</td></tr>
+<tr><td><kbd>START</kbd> (kurzes Tippen)</td><td>Benutzen / Öffnen / Schalter umlegen</td></tr>
+<tr><td>MENU</td><td>Spielmenü umschalten</td></tr>
+</table>
+<p><strong>Shift-Modus (START 500 ms halten):</strong> Die Bewegung läuft
+während des anfänglichen Haltens weiter, dann werden die Tasten zu
+Hotkeys (eine „Hotkey Active“-Meldung erscheint): START+Hoch Inventar-Item
+benutzen; START+Runter Jetpack umschalten; START+Links/Rechts
+vorheriges/nächstes Inventar-Item; START+B nach unten schauen;
+START+X/OPTION nach oben schauen. Das Spiel hat außerdem ein Cheat- und
+Warp-Menü (Gottmodus, alle Items/Waffen, No-Clip, Episode-/Level-Warp —
+Level mit Steuerkreuz links/rechts durchblättern, Warp mit <kbd>A</kbd>).</p>
+
+<h3>Tomb Raider (OpenLara)</h3>
+<table>
+<tr><th>Taste</th><th>Aktion</th></tr>
+<tr><td>Steuerkreuz</td><td>Laufen / Drehen (Spiel-Standard)</td></tr>
+<tr><td><kbd>A</kbd> / <kbd>B</kbd></td><td>Aktions-Tasten (Springen/Greifen usw. nach Spiel-Standard)</td></tr>
+<tr><td><kbd>X</kbd> oder <kbd>SELECT</kbd></td><td>Ducken</td></tr>
+<tr><td><kbd>Y</kbd> oder <kbd>START</kbd></td><td>Waffe ziehen / wegstecken</td></tr>
+<tr><td><kbd>L</kbd> / <kbd>R</kbd></td><td>Schulter-Aktionen (Schritt/Seitwärts)</td></tr>
+<tr><td>MENU</td><td>Inventar / Passport</td></tr>
+<tr><td>OPTION</td><td>Rolle</td></tr>
+</table>
+<p>Speichern: Öffne den Passport (Inventar) — Seite 0 <em>SAVE PROGRESS</em>,
+Seite 1 <em>LOAD PROGRESS</em>, Seite 2 <em>EXIT TO TITLE</em>. Spielstände
+werden automatisch verwaltet.</p>
+
+<h3>Minecraft Classic (ClassiCube)</h3>
+<p>Normalmodus (START wirkt als Modifikator für Schauen/Seitwärts):</p>
+<table>
+<tr><th>Taste</th><th>Aktion</th></tr>
+<tr><td>Steuerkreuz hoch/runter</td><td>Vorwärts / rückwärts laufen</td></tr>
+<tr><td>Steuerkreuz links/rechts</td><td>Links / rechts drehen</td></tr>
+<tr><td><kbd>B</kbd></td><td>Springen</td></tr>
+<tr><td><kbd>A</kbd></td><td>Block bauen oder abbauen (je nach Modus)</td></tr>
+<tr><td><kbd>OPTION</kbd></td><td>Bau-/Abbaumodus umschalten</td></tr>
+<tr><td><kbd>R</kbd> / <kbd>L</kbd></td><td>Abbauen (Linksklick-Shortcut) / Block setzen (Rechtsklick-Shortcut)</td></tr>
+<tr><td><kbd>SELECT</kbd></td><td>Block-Inventar öffnen/schließen</td></tr>
+<tr><td><kbd>START</kbd> tippen</td><td>Aktiven Hotbar-Slot wechseln</td></tr>
+<tr><td>MENU</td><td>Spiel-Pausemenü</td></tr>
+</table>
+<p>START als Modifikator halten: START+Steuerkreuz hoch/runter
+rauf/runterschauen; START+Steuerkreuz links/rechts seitwärts laufen;
+START+A Hotbar-Slot wechseln; START+B Kameraperspektive wechseln
+(Ego-/Drittperson). In Menüs: Steuerkreuz navigiert, <kbd>A</kbd>
+bestätigt, <kbd>B</kbd> geht zurück/schließt.</p>
+
+<h2 id="n64">10. Nintendo 64</h2>
+
+<h3>Super Mario 64</h3>
+<table>
+<tr><th>Taste</th><th>Aktion</th></tr>
+<tr><td>Steuerkreuz</td><td>Laufen (Stick) / Menüs bedienen</td></tr>
+<tr><td><kbd>A</kbd></td><td>A-Knopf (Springen)</td></tr>
+<tr><td><kbd>B</kbd></td><td>B-Knopf (Schlagen / Greifen)</td></tr>
+<tr><td><kbd>SELECT</kbd></td><td>Z-Trigger (Ducken)</td></tr>
+<tr><td><kbd>START</kbd></td><td>Start (Pause)</td></tr>
+<tr><td>MENU / OPTION</td><td>Retro-Go-Spielmenü / Options-Menü</td></tr>
+</table>
+
+<h3>Mario Kart 64</h3>
+<table>
+<tr><th>Taste</th><th>Aktion</th></tr>
+<tr><td>Steuerkreuz</td><td>Lenken / Menüs bedienen</td></tr>
+<tr><td><kbd>A</kbd></td><td>Beschleunigen / Bestätigen</td></tr>
+<tr><td><kbd>B</kbd></td><td>Bremsen, Rückwärts / Abbrechen</td></tr>
+<tr><td><kbd>X</kbd> oder <kbd>L</kbd></td><td>Item benutzen (Z)</td></tr>
+<tr><td><kbd>R</kbd></td><td>Hüpfen / Driften</td></tr>
+<tr><td><kbd>Y</kbd></td><td>Nach hinten schauen (C-Hoch)</td></tr>
+<tr><td><kbd>SELECT</kbd></td><td>Renn-HUD wechseln (C-Rechts)</td></tr>
+<tr><td><kbd>START</kbd></td><td>Pause / Start</td></tr>
+<tr><td>MENU / OPTION</td><td>Retro-Go-Spielmenü / Options-Menü</td></tr>
+</table>
+<p>Das Gameplay rendert mit 160×120 (Menüs/HUD mit 320×240, wo aktiviert);
+lass die Asset-Extraktion beim ersten Start fertig laufen.</p>
+
+<h2 id="racing">11. Renn- &amp; Actionspiele</h2>
+
+<h3>Carmageddon (carma-go)</h3>
+<table>
+<tr><th>Taste</th><th>Im Rennen</th></tr>
+<tr><td>Steuerkreuz links/rechts</td><td>Lenken</td></tr>
+<tr><td>Steuerkreuz hoch/runter</td><td>Reparieren / Bergung</td></tr>
+<tr><td><kbd>A</kbd></td><td>Beschleunigen</td></tr>
+<tr><td><kbd>B</kbd></td><td>Bremsen oder Rückwärts</td></tr>
+<tr><td><kbd>SELECT</kbd> oder <kbd>X</kbd></td><td>Handbremse</td></tr>
+<tr><td><kbd>START</kbd></td><td>Verfolger-Distanz und Cockpit wechseln (wo verfügbar)</td></tr>
+<tr><td>MENU tippen / MENU halten</td><td>Rennen pausieren / Retro-Go-Spielmenü</td></tr>
+<tr><td>OPTION</td><td>Retro-Go-Optionen</td></tr>
+<tr><td><kbd>Y</kbd></td><td>Karte</td></tr>
+<tr><td><kbd>L</kbd>/<kbd>R</kbd></td><td>Verfolgercamera umkreisen</td></tr>
+</table>
+<p>In Menüs: Steuerkreuz navigiert, <kbd>A</kbd> oder START bestätigt,
+MENU tippen geht zurück. Nutze das Spiel-eigene Speichermenü für benannte
+Karriere-Spielstände; Retro-Go Save &amp; Continue/Quit sichern den
+Karriere-Checkpoint vom Rennstart. Optionaler Soundtrack:
+<code>MUSIC/Track02.wav</code> … <code>Track08.wav</code> neben dem
+<code>DATA</code>-Ordner. Zwischensequenzen, Multiplayer, Action Replay,
+Crush Damage und Pratcam sind nicht verfügbar. Für Geschwindigkeit:
+Rendern mit <em>256×160</em> und Frameskip <em>Balanced</em> in den
+Emulator-Optionen.</p>
+
+<h3>GTA Vice City (gtavc-go)</h3>
+<p><strong>MENU tippen</strong> öffnet das Spielmenü; <strong>MENU
+halten</strong> öffnet das Retro-Go-Spielmenü. <strong>OPTION tippen</strong>
+wechselt die Waffe; <strong>OPTION halten</strong> öffnet die
+Retro-Go-Optionen. Die Spiel-Optionen steuern Auflösung, Sichtweite, HUD
+und Radio; die Retro-Go-Optionen bieten Skalierung, Lautstärke und
+Frameskip. Spielstände sind Fortschritts-Checkpoints (keine eingefrorenen
+Frames): Nativer Continue und Retro-Go-Slots funktionieren — nutze für
+konsistente Slots immer denselben Launcher-Eintrag.</p>
+
+<h3>OutRun (cannonball)</h3>
+<table>
+<tr><th>Taste</th><th>Aktion</th></tr>
+<tr><td>Steuerkreuz links/rechts</td><td>Lenken</td></tr>
+<tr><td>Steuerkreuz hoch/runter</td><td>Menüs bedienen</td></tr>
+<tr><td><kbd>A</kbd> / <kbd>B</kbd></td><td>Beschleunigen / Bremsen</td></tr>
+<tr><td><kbd>X</kbd> / <kbd>Y</kbd></td><td>Hoher Gang / niedriger Gang</td></tr>
+<tr><td><kbd>SELECT</kbd></td><td>Münze einwerfen</td></tr>
+<tr><td><kbd>START</kbd></td><td>Rennen beginnen / Musikwahl</td></tr>
+<tr><td>MENU / OPTION</td><td>Retro-Go-Systemmenü / Emulator-Optionen</td></tr>
+</table>
+
+<h3>Celeste</h3>
+<table>
+<tr><th>Taste</th><th>Aktion</th></tr>
+<tr><td>Steuerkreuz</td><td>Laufen</td></tr>
+<tr><td><kbd>A</kbd></td><td>Springen</td></tr>
+<tr><td><kbd>B</kbd></td><td>Dash</td></tr>
+<tr><td><kbd>START</kbd></td><td>Pause</td></tr>
+<tr><td>MENU</td><td>Retro-Go-Spielmenü</td></tr>
+</table>
+
+<h3>OpenTyrian</h3>
+<table>
+<tr><th>Taste</th><th>In Menüs</th><th>Im Spiel</th></tr>
+<tr><td>Steuerkreuz</td><td>Menüs bedienen / Cursor bewegen</td><td>Schiff bewegen</td></tr>
+<tr><td><kbd>A</kbd></td><td>Bestätigen</td><td>Primärwaffe feuern</td></tr>
+<tr><td><kbd>B</kbd></td><td>Zurück / Abbrechen</td><td>Heckwaffen-Modus</td></tr>
+<tr><td><kbd>START</kbd> / <kbd>X</kbd> oder <kbd>L</kbd></td><td>—</td><td>Linker Sidekick</td></tr>
+<tr><td><kbd>SELECT</kbd> / <kbd>Y</kbd> oder <kbd>R</kbd></td><td>—</td><td>Rechter Sidekick</td></tr>
+<tr><td>Kurzes MENU / MENU halten</td><td>→ Retro-Go-Menü</td><td>In-Game-Setup/Pause / Retro-Go-Spielmenü</td></tr>
+<tr><td>Kurzes OPTION / OPTION halten</td><td>→ Retro-Go-Optionen</td><td>Pause / Retro-Go-Optionen (Speed, Audio, Cheats)</td></tr>
+</table>
+<p>Tipp: Aktiviere <em>Sidekicks: Link to A</em> in den Optionen, wenn
+deinem Gerät Sidekick-Tasten fehlen.</p>
+
+<h2 id="doom">12. DOOM (prboom-go)</h2>
+<table>
+<tr><th>Taste</th><th>Aktion</th></tr>
+<tr><td>Steuerkreuz</td><td>Laufen / Drehen; Menüs bedienen</td></tr>
+<tr><td><kbd>A</kbd></td><td>Feuern (Bestätigen/Enter in Menüs)</td></tr>
+<tr><td><kbd>B</kbd></td><td>Rennen / Strafe-Modifikator (Backspace in Menüs)</td></tr>
+<tr><td><kbd>START</kbd></td><td>Benutzen (Türen/Schalter öffnen)</td></tr>
+<tr><td><kbd>SELECT</kbd></td><td>Waffenwechsel</td></tr>
+<tr><td>MENU</td><td>DOOM-Menü (Esc)</td></tr>
+<tr><td>OPTION</td><td>Automap</td></tr>
+</table>
+
+<h2 id="mp3">13. MP3-Player</h2>
+<table>
+<tr><th>Taste</th><th>Aktion</th></tr>
+<tr><td><kbd>A</kbd></td><td>Pause / Fortsetzen</td></tr>
+<tr><td><kbd>B</kbd></td><td>Wiederholung umschalten</td></tr>
+<tr><td><kbd>X</kbd></td><td>Zufallswiedergabe umschalten</td></tr>
+<tr><td><kbd>Y</kbd></td><td>Dateiauswahl öffnen</td></tr>
+<tr><td>Steuerkreuz hoch/runter</td><td>Vorheriger / nächster Titel</td></tr>
+<tr><td>Steuerkreuz links/rechts</td><td>−5 s / +5 s vorspulen</td></tr>
+<tr><td>MENU</td><td>Menü (Resume / Options / About / Quit to launcher)</td></tr>
+</table>
+<div class="note">MP3-Dateien liegen in <code>/sd/music/</code> (und auf
+angeschlossenen USB-Sticks) und werden über die Playlist/Dateiauswahl
+gewählt.</div>
+
+<h2 id="usb">14. USB-Zubehör</h2>
+<p>Bei Geräten mit USB-Host-Port (Martendo32 Black Edition) werden
+USB-HID-Gamepads (auch mehrere über einen Hub), Tastaturen und Mäuse
+sowie USB-Sticks automatisch erkannt — anschließen und losspielen. In den
+meisten Emulatoren spiegelt oder erweitert ein USB-Gamepad einfach die
+Handheld-Steuerung; die Amiga- und C64-Emulatoren nutzen USB-Tastaturen/
+Mäuse nativ wie in ihren Abschnitten oben beschrieben.</p>
+
+<footer>
+<p>Steuerungen zusammengefasst aus der Dokumentation der einzelnen Ports
+im Repo (README/CONTROLS-Dateien). Wenn ein Spiel nicht auf Stick/Tasten
+reagiert, prüfe Joystick-Port und Steuerungsbelegung unter
+<em>Options → Controls</em> im In-Game-Menü von Retro-Go.</p>
+</footer>
+
+</body>
+</html>
