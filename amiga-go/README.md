@@ -61,11 +61,40 @@ The full image with launcher + amiga-go is written to
   F1-F10, the cursor keys, Caps Lock, Delete, Help and the numeric keypad are
   mapped to their Amiga counterparts. F12 opens the Retro-Go game menu (the
   keyboard does not double as a gamepad in amiga-go).
-- Onscreen keyboard (no USB keyboard needed): press START+SELECT together, or
-  open Options -> Virtual keyboard. D-pad moves the cursor, A types the
-  highlighted character, Y toggles the Shift layer (uppercase/symbols),
-  X is Backspace, START is Return, SELECT is Space, and B closes it. The
-  bottom row (ten F cells, left to right) sends the F1-F10 function keys.
+- Onscreen keyboard: see the next section (no USB keyboard needed).
+
+### Onscreen keyboard
+
+When no USB keyboard is attached, amiga-go provides an onscreen keyboard
+(similar to frodo's virtual C64 keyboard). It works regardless of whether a
+USB keyboard is connected; a connected USB keyboard always types directly.
+
+Open it by pressing **START+SELECT** together, or via
+**Options -> Virtual keyboard**. While it is open:
+
+| Handheld control | Action |
+|---|---|
+| D-pad | Move the cursor |
+| A | Type the highlighted character / send the highlighted F-key |
+| Y | Toggle the Shift layer (uppercase letters and symbols) |
+| X | Backspace (DEL) |
+| START | Return |
+| SELECT | Space |
+| B | Close the keyboard |
+
+The keyboard stays open after each character and remembers the cursor
+position during the session, so words and repeated letters are easy to enter.
+It has six rows:
+
+- Digits, QWERTY letters, and `;` / `,` / `.` / `/` punctuation.
+- A symbol row with `- = [ ] \ ' \`` (plus spaces).
+- The same keys shifted (`!@#$%^&*()`, uppercase, `:` / `"` / `< > ?`, `_+{}|\"~`)
+  on the Shift layer toggled with Y.
+- A bottom row of ten **F** cells: left to right these send **F1-F10**.
+
+Outside the onscreen keyboard, START alone still sends Return and SELECT
+alone sends Space. Ctrl, the Amiga keys, Help, the cursor keys and the
+numeric keypad are only available on a connected USB keyboard.
 
 ## Audio
 
