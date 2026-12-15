@@ -416,9 +416,10 @@ static void virtual_keyboard_session(void)
     rg_gui_set_surface(surface);
     draw_keyboard_submit(layout, cursor);
 
-    while (true) {
-        rg_input_wait_for_key(RG_KEY_ALL, false, 500);
+    /* Drain the press that opened the keyboard (hold-START / menu entry). */
+    rg_input_wait_for_key(RG_KEY_ALL, false, 500);
 
+    while (true) {
         const uint32_t buttons = rg_input_read_gamepad();
         int next = cursor;
         bool dirty = false;
@@ -461,12 +462,16 @@ static void virtual_keyboard_session(void)
             }
         }
 
-        if (dirty) {
-            rg_task_delay(60);
+        if (dirty)
             draw_keyboard_submit(layout, cursor);
-        } else {
+
+        /* One action per press: wait for release, then for the next press.
+         * Waiting only for release (the old loop) made quick taps vanish
+         * (released before the read) and held keys step once per timeout. */
+        rg_input_wait_for_key(RG_KEY_ALL, false, 500);
+        rg_input_wait_for_key(RG_KEY_ANY, true, 500);
+        if (!dirty)
             rg_system_tick(0);
-        }
     }
 
     rg_gui_set_surface(NULL);
