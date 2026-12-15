@@ -38,7 +38,8 @@ The full image with launcher + amiga-go is written to
 - Kickstart/AROS ROMs are looked for in `/sd/retro-go/bios/` (then the content
   directory as a fallback).
 - Models: A500, A2000, A600, A1200 (option; restart required after change).
-- Content: ADF/RP9 floppy images inserted via the app options.
+- Content: ADF/RP9 floppy images inserted via the app options, or by holding
+  SELECT for 700 ms (change-disk picker shortcut).
 
 ## Controls
 
@@ -55,7 +56,9 @@ The full image with launcher + amiga-go is written to
 - USB mouse (Martendo32, USB OTG host): a USB HID mouse drives the Amiga mouse
   on port 1 with relative motion and the left/right/middle buttons. It is
   unavailable while a second gamepad occupies port 1.
-- Keyboard-ish keys: START -> Return, SELECT -> Space.
+- Keyboard-ish keys: short START -> Return, short SELECT -> Space (sent on
+  release); hold START 700 ms -> virtual keyboard, hold SELECT 700 ms ->
+  change-disk picker.
 - USB keyboard (Martendo32 USB OTG host): typing is forwarded to the emulated
   Amiga as native key events, so Workbench and keyboard-driven software work.
   F1-F10, the cursor keys, Caps Lock, Delete, Help and the numeric keypad are

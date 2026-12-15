@@ -765,6 +765,8 @@ void app_main(void)
     unsigned skip_frames = 0;
     int64_t start_pressed_us = 0;
     bool start_chord_seen = false;
+    int64_t select_pressed_us = 0;
+    bool select_chord_seen = false;
     while (true) {
         const int64_t started_us = rg_system_timer();
         const uint32_t buttons = rg_input_read_gamepad();
@@ -796,6 +798,12 @@ void app_main(void)
                 keyboard_requested = false;
                 virtual_keyboard_session();
             }
+            /* Cancel pending short-press keys: START/SELECT may have been
+             * held to form the MENU/OPTION chord that opened this menu. */
+            start_pressed_us = 0;
+            start_chord_seen = false;
+            select_pressed_us = 0;
+            select_chord_seen = false;
             last_buttons = rg_input_read_gamepad();
             while (rg_input_read_gamepad() & (RG_KEY_MENU | RG_KEY_OPTION))
                 rg_task_delay(20);
@@ -835,7 +843,36 @@ void app_main(void)
             start_chord_seen = false;
         }
 
-        if (pressed & RG_KEY_SELECT) queue_key(0x40); /* Space */
+        /* Hold SELECT ~700 ms to open the disk picker (change disk without
+         * going through the options menu). A short SELECT press sends
+         * Space on release instead. */
+        if (buttons & RG_KEY_SELECT) {
+            if (select_pressed_us == 0)
+                select_pressed_us = started_us;
+            if (buttons & ~RG_KEY_SELECT)
+                select_chord_seen = true;
+            if (!select_chord_seen && started_us - select_pressed_us >= 700000) {
+                if (pending_key_frames > 0) {
+                    amiga_key(pending_key, false);
+                    pending_key_frames = 0;
+                }
+                disk_picker();
+                select_pressed_us = 0;
+                select_chord_seen = false;
+                while (rg_input_read_gamepad() & RG_KEY_SELECT)
+                    rg_task_delay(20);
+                last_buttons = rg_input_read_gamepad();
+#if defined(RG_INPUT_USB_GAMEPAD)
+                rg_usb_hid_flush_key_events();
+#endif
+                continue;
+            }
+        } else if (select_pressed_us != 0) {
+            if (!select_chord_seen)
+                queue_key(0x40); /* Space */
+            select_pressed_us = 0;
+            select_chord_seen = false;
+        }
 
         if (pending_key_frames > 0) {
             if (pending_key_frames == 4)
