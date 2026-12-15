@@ -69,7 +69,8 @@ When no USB keyboard is attached, amiga-go provides an onscreen keyboard
 (similar to frodo's virtual C64 keyboard). It works regardless of whether a
 USB keyboard is connected; a connected USB keyboard always types directly.
 
-Open it by pressing **START+SELECT** together, or via
+Open it by **holding START for about 700 ms** (like frodo; START+SELECT
+cannot be used because Martendo32 maps that chord to MENU), or via
 **Options -> Virtual keyboard**. While it is open:
 
 | Handheld control | Action |
@@ -78,7 +79,7 @@ Open it by pressing **START+SELECT** together, or via
 | A | Type the highlighted character / send the highlighted F-key |
 | Y | Toggle the Shift layer (uppercase letters and symbols) |
 | X | Backspace (DEL) |
-| START | Return |
+| START | Return (inside the keyboard) |
 | SELECT | Space |
 | B | Close the keyboard |
 

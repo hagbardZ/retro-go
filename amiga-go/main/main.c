@@ -537,7 +537,7 @@ static rg_gui_event_t keyboard_update_cb(rg_gui_option_t *option, rg_gui_event_t
 {
     if (event == RG_DIALOG_ENTER)
         keyboard_requested = true;
-    snprintf(option->value, 32, "%s", "START+SELECT");
+    snprintf(option->value, 32, "%s", "Hold START");
     return RG_DIALOG_VOID;
 }
 
@@ -737,6 +737,8 @@ void app_main(void)
     amiga_audio_enable(true);
 
     unsigned skip_frames = 0;
+    int64_t start_pressed_us = 0;
+    bool start_chord_seen = false;
     while (true) {
         const int64_t started_us = rg_system_timer();
         const uint32_t buttons = rg_input_read_gamepad();
@@ -777,20 +779,36 @@ void app_main(void)
             continue;
         }
 
-        if ((buttons & (RG_KEY_START | RG_KEY_SELECT)) == (RG_KEY_START | RG_KEY_SELECT)) {
-            if (pending_key_frames > 0) {
-                amiga_key(pending_key, false);
-                pending_key_frames = 0;
-            }
-            virtual_keyboard_session();
-            last_buttons = rg_input_read_gamepad();
+        /* Hold START ~700 ms to open the virtual keyboard (frodo-style).
+         * START+SELECT cannot be used: targets without a MENU button map
+         * that chord to MENU in rg_input before the app sees it. A short
+         * START press sends Return on release instead. */
+        if (buttons & RG_KEY_START) {
+            if (start_pressed_us == 0)
+                start_pressed_us = started_us;
+            if (buttons & ~RG_KEY_START)
+                start_chord_seen = true;
+            if (!start_chord_seen && started_us - start_pressed_us >= 700000) {
+                if (pending_key_frames > 0) {
+                    amiga_key(pending_key, false);
+                    pending_key_frames = 0;
+                }
+                virtual_keyboard_session();
+                start_pressed_us = 0;
+                start_chord_seen = false;
+                last_buttons = rg_input_read_gamepad();
 #if defined(RG_INPUT_USB_GAMEPAD)
-            rg_usb_hid_flush_key_events();
+                rg_usb_hid_flush_key_events();
 #endif
-            continue;
+                continue;
+            }
+        } else if (start_pressed_us != 0) {
+            if (!start_chord_seen)
+                queue_key(0x44); /* Return */
+            start_pressed_us = 0;
+            start_chord_seen = false;
         }
 
-        if (pressed & RG_KEY_START)  queue_key(0x44); /* Return */
         if (pressed & RG_KEY_SELECT) queue_key(0x40); /* Space */
 
         if (pending_key_frames > 0) {
