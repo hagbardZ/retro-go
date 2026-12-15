@@ -59,6 +59,7 @@ typedef struct {
     bool selected;
     int cylinder;
     bool changed;                   /* /CHNG low: a disk was out since the last step */
+    bool chng_seen;                 /* /CHNG read while selected since the change */
     int spinup;                     /* clocks until the motor is up to speed */
     int id_bit;                     /* the drive's ID, read through /RDY with the motor off */
 
@@ -394,6 +395,7 @@ void floppy_reset(void)
         d->selected = false;
         d->cylinder = 0;
         d->changed = true;
+        d->chng_seen = false;
         d->id_bit = 0;
         d->pos = 0;
         d->frac = 0;
@@ -442,8 +444,15 @@ void floppy_control(uint8_t old, uint8_t prb)
             } else if (d->cylinder < HEAD_STOPS - 1) {
                 d->cylinder++;
             }
-            if (d->data) {
+            /* Real hardware latches the change in a CIA interrupt at the
+             * /CHNG edge, before any step. This core only exposes the level
+             * through PRA reads, and DOS polls it as part of a disk access
+             * that usually steps first: clearing on every step made host
+             * disk swaps invisible to DOS. Only clear once the status has
+             * actually been read while selected since the change. */
+            if (d->data && d->chng_seen) {
                 d->changed = false;
+                d->chng_seen = false;
             }
         }
     }
@@ -453,7 +462,7 @@ uint8_t floppy_status(void)
 {
     uint8_t v = 0x3C;
     for (int i = 0; i < DRIVES; i++) {
-        const drive_t *d = &s_drive[i];
+        drive_t *d = &s_drive[i]; /* non-const: reading /CHNG latches chng_seen */
         if (!d->selected || !d->present) {
             continue;
         }
@@ -475,6 +484,7 @@ uint8_t floppy_status(void)
         }
         if (d->changed) {
             v &= ~0x04;
+            d->chng_seen = true;
         }
     }
     return v;
@@ -795,6 +805,7 @@ static bool take(int drive, const char *file, bool ro)
     d->protect = ro;
     d->ext_moved = false;
     d->changed = true;
+    d->chng_seen = false;
     memset(d->dirty, 0, sizeof(d->dirty));
     d->any_dirty = false;
     snprintf(d->path, sizeof(d->path), "%s", file);
@@ -931,6 +942,7 @@ void amiga_floppy_eject(int drive)
     d->shown[0] = 0;
     d->rp9_disks = 0;
     d->changed = true;
+    d->chng_seen = false;
     if (dk.active && dk.drive == drive) {
         dk.active = false;
     }

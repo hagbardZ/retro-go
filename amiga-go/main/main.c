@@ -585,6 +585,37 @@ static bool disk_validator(const char *path)
     return rg_extension_match(path, "adf rp9");
 }
 
+/* Fast disk picker: the shared rg_gui_file_picker dialog redraws over SPI
+ * primitive by primitive and loses taps during the blocking redraw. This
+ * picker composites the dialog into the Amiga surface in RAM (like the
+ * virtual keyboard) and submits once per change, with press-edge polling. */
+#define DISK_PICKER_MAX 256
+
+typedef struct {
+    char (*names)[256];
+    int count;
+} disk_list_t;
+
+static int disk_picker_cb(const rg_scandir_t *file, void *arg)
+{
+    disk_list_t *list = arg;
+    if (!file->is_file || list->count >= DISK_PICKER_MAX)
+        return RG_SCANDIR_CONTINUE;
+    if (!disk_validator(file->path))
+        return RG_SCANDIR_CONTINUE;
+    snprintf(list->names[list->count], 256, "%s", file->basename);
+    list->count++;
+    return RG_SCANDIR_CONTINUE;
+}
+
+static void draw_disk_picker_submit(rg_gui_option_t *options, int count, int sel)
+{
+    while (rg_display_is_busy())
+        rg_task_yield();
+    rg_gui_draw_dialog("Insert disk", options, (size_t)count, sel);
+    rg_display_submit(surface, 0);
+}
+
 static void disk_picker(void)
 {
     char start_path[RG_PATH_MAX + 1];
@@ -598,12 +629,76 @@ static void disk_picker(void)
         snprintf(start_path, sizeof(start_path), "%s", RG_BASE_PATH_ROMS);
     }
 
-    char *path = rg_gui_file_picker("Insert disk", start_path, &disk_validator, false, false);
-    if (path) {
-        if (!amiga_floppy_insert(0, path))
-            rg_gui_alert("Amiga", "Unable to insert this floppy image.");
-        free(path);
+    disk_list_t list = {0};
+    list.names = calloc(DISK_PICKER_MAX, 256);
+    if (!list.names || !rg_storage_scandir(start_path, disk_picker_cb, &list, 0) || list.count < 1) {
+        rg_gui_alert("Insert disk", "Folder is empty.");
+        free(list.names);
+        return;
     }
+
+    rg_gui_option_t *options = calloc((size_t)list.count + 1, sizeof(rg_gui_option_t));
+    if (!options) {
+        free(list.names);
+        return;
+    }
+    for (int i = 0; i < list.count; i++)
+        options[i] = (rg_gui_option_t){0, list.names[i], NULL, RG_DIALOG_FLAG_NORMAL, NULL};
+    options[list.count] = (rg_gui_option_t)RG_DIALOG_END;
+
+    rg_gui_set_surface(surface);
+    rg_gui_draw_status_bars();
+    draw_disk_picker_submit(options, list.count, 0);
+
+    /* Drain the press that opened the picker (hold-SELECT / menu entry). */
+    rg_input_wait_for_key(RG_KEY_ALL, false, 500);
+
+    int sel = 0;
+    int selected = -1;
+    while (true) {
+        const uint32_t buttons = rg_input_read_gamepad();
+        bool dirty = false;
+
+        if (buttons & RG_KEY_B) {
+            break;
+        } else if (buttons & RG_KEY_UP) {
+            sel = (sel + list.count - 1) % list.count;
+            dirty = true;
+        } else if (buttons & RG_KEY_DOWN) {
+            sel = (sel + 1) % list.count;
+            dirty = true;
+        } else if (buttons & RG_KEY_A) {
+            selected = sel;
+            break;
+        }
+
+        if (dirty)
+            draw_disk_picker_submit(options, list.count, sel);
+
+        /* One action per press (same poll shape as the virtual keyboard). */
+        rg_input_wait_for_key(RG_KEY_ALL, false, 500);
+        rg_input_wait_for_key(RG_KEY_ANY, true, 500);
+        if (!dirty)
+            rg_system_tick(0);
+    }
+
+    rg_input_wait_for_key(RG_KEY_ALL, false, 500);
+    rg_gui_set_surface(NULL);
+    while (rg_display_is_busy())
+        rg_task_yield();
+    render_surface();
+    rg_display_submit(surface, 0);
+
+    if (selected >= 0) {
+        char path[RG_PATH_MAX + 1];
+        int n = snprintf(path, sizeof(path), "%s/%s", start_path, list.names[selected]);
+        bool ok = n >= 0 && n < (int)sizeof(path) && amiga_floppy_insert(0, path);
+        if (!ok)
+            rg_gui_alert("Amiga", "Unable to insert this floppy image.");
+    }
+
+    free(options);
+    free(list.names);
 }
 
 static void queue_key(uint8_t code)
