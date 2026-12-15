@@ -608,11 +608,35 @@ static int disk_picker_cb(const rg_scandir_t *file, void *arg)
     return RG_SCANDIR_CONTINUE;
 }
 
-static void draw_disk_picker_submit(rg_gui_option_t *options, int count, int sel)
+/* Manual list rendering, O(visible rows) per redraw. rg_gui_draw_dialog
+ * re-measures every option's text on each draw (hundreds of glyph scans
+ * for a full disc folder), which made each navigation step slow. */
+static void draw_disk_picker_submit(const disk_list_t *list, int sel)
 {
+    const int visible = 10;
+    const int pitch = 18;
+    const int box_x = 6;
+    const int box_w = OUTPUT_WIDTH - 12;
+    const int box_h = 24 + visible * pitch + 6;
+    const int box_y = (OUTPUT_HEIGHT - box_h) / 2;
+    const int top = (sel / visible) * visible;
+
     while (rg_display_is_busy())
         rg_task_yield();
-    rg_gui_draw_dialog("Insert disk", options, (size_t)count, sel);
+    rg_gui_draw_rect(box_x, box_y, box_w, box_h, 2, C_WHITE, C_BLACK);
+    rg_gui_draw_text(box_x, box_y + 4, box_w, "Insert disk", C_WHITE, C_BLACK, RG_TEXT_ALIGN_CENTER);
+    for (int row = 0; row < visible; row++) {
+        const int i = top + row;
+        if (i >= list->count)
+            break;
+        const int y = box_y + 24 + row * pitch;
+        const bool selected = (i == sel);
+        rg_gui_draw_rect(box_x + 4, y, box_w - 8, pitch - 2, 0, 0,
+                         selected ? C_WHITE : C_BLACK);
+        rg_gui_draw_text(box_x + 8, y + 1, box_w - 16, list->names[i],
+                         selected ? C_BLACK : C_WHITE,
+                         selected ? C_WHITE : C_BLACK, 0);
+    }
     rg_display_submit(surface, 0);
 }
 
@@ -637,18 +661,9 @@ static void disk_picker(void)
         return;
     }
 
-    rg_gui_option_t *options = calloc((size_t)list.count + 1, sizeof(rg_gui_option_t));
-    if (!options) {
-        free(list.names);
-        return;
-    }
-    for (int i = 0; i < list.count; i++)
-        options[i] = (rg_gui_option_t){0, list.names[i], NULL, RG_DIALOG_FLAG_NORMAL, NULL};
-    options[list.count] = (rg_gui_option_t)RG_DIALOG_END;
-
     rg_gui_set_surface(surface);
     rg_gui_draw_status_bars();
-    draw_disk_picker_submit(options, list.count, 0);
+    draw_disk_picker_submit(&list, 0);
 
     /* Drain the press that opened the picker (hold-SELECT / menu entry). */
     rg_input_wait_for_key(RG_KEY_ALL, false, 500);
@@ -698,7 +713,7 @@ static void disk_picker(void)
         }
 
         if (dirty)
-            draw_disk_picker_submit(options, list.count, sel);
+            draw_disk_picker_submit(&list, sel);
 
         rg_task_delay(10);
         rg_system_tick(0);
@@ -719,7 +734,6 @@ static void disk_picker(void)
             rg_gui_alert("Amiga", "Unable to insert this floppy image.");
     }
 
-    free(options);
     free(list.names);
 }
 
