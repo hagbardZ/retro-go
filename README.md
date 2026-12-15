@@ -19,7 +19,7 @@ optimized to reduce their cpu, memory, and flash needs without reducing compatib
 - Coleco: **Colecovision**
 - NEC: **PC Engine**
 - Atari: **Lynx**, **Atari 2600**
-- Others: **DOOM** (including mods!), **Commodore 64**, **Commodore Amiga**, **Duke Nukem 3D**, **Quake**, **MSX**, **Tomb Raider**, **Super Mario 64**, **Outrun**, **Classicube**, **Open Tyrian**, **Playstation**, **Mario Kart 64**, **Quake 2**, **MP3 Player**, **Celeste**
+- Others: **DOOM** (including mods!), **Commodore 64**, **Commodore Amiga**, **Duke Nukem 3D**, **Quake**, **MSX**, **Tomb Raider**, **Super Mario 64**, **Outrun**, **Classicube**, **Open Tyrian**, **Playstation**, **Mario Kart 64**, **Quake 2**, **MP3 Player**, **Celeste**, **Carmageddon**
 
 ### Retro-Go features:
 - In-game menu
@@ -95,6 +95,17 @@ Some emulators support loading a BIOS. The files should be placed as follows:
 
 ## Game & Watch
 The roms must be packed with [LCD-Game-Shrinker](https://github.com/bzhxx/LCD-Game-Shrinker) and a tutorial can be [found here](https://gist.github.com/DNA64/16fed499d6bd4664b78b4c0a9638e4ef).
+
+
+## Carmageddon (carma-go)
+Play the original Carmageddon campaign using the Dethrace engine and your own game files (game files and soundtrack are supplied separately):
+- Copy the extracted game files to `roms/carmgeddon/` on your SD card, keeping the original folder structure (`DATA/GENERAL.TXT` must be present).
+- In the launcher, open **Carmageddon** and select `CARMA.BAT`. If your copy has no BAT file, create an empty `CARMA.BAT` alongside the `DATA` folder.
+- During a race: D-pad Left/Right steer, D-pad Up/Down repair/recover, A accelerate, B brake/reverse, Select or X handbrake, Start cycle chase distance/cockpit, tap Menu pause, hold Menu Retro-Go menu, Y map, L/R orbit chase camera.
+- Optional soundtrack: copy `MUSIC/Track02.wav` through `Track08.wav` alongside `DATA` (see `carma-go/tools/audio_converter/` to convert your own MP3s).
+- Saves are stored under `retro-go/saves/carmgeddon/` (settings under `retro-go/config/carmageddon/`). Cutscenes, multiplayer, action replay, crush damage and Pratcam are unavailable.
+
+See [carma-go/README.md](carma-go/README.md) for full controls and per-device notes.
 
 
 ## Wifi
@@ -206,6 +217,7 @@ If you wish to build or modify Retro-Go, you can find help in the following docu
 - The MSX emulator is a port of [fMSX](https://fms.komkon.org/fMSX/) by Marat Fayzullin.
 - The MP3 Player was developed for Retro-Go and includes USB Host Mass Storage support for FAT32 USB sticks.
 - The Amiga-Go port was developed for Retro-Go and is based on the esp32ami and esp32emu cores.
+- The Carmageddon port ([carma-go](carma-go/README.md), by Dynamight1124) is based on the Dethrace engine reconstruction of the original game.
 - The USB Host Mass Storage / Hub / Gamepad design was contributed by [hagbardZ](https://github.com/hagbardZ).
 - USB host support on ESP32-P4 (including hub transaction-translator/split-transaction handling in the DWC2 driver) uses [TinyUSB](https://github.com/hathach/tinyusb) — huge thanks / kudos to its developer Ha Thach!
 - PNG support is provided by [lodepng](https://github.com/lvandeve/lodepng/).
