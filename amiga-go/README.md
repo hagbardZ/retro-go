@@ -96,9 +96,11 @@ It has six rows:
   on the Shift layer toggled with Y.
 - A bottom row of ten **F** cells: left to right these send **F1-F10**.
 
-Outside the onscreen keyboard, START alone still sends Return and SELECT
-alone sends Space. Ctrl, the Amiga keys, Help, the cursor keys and the
-numeric keypad are only available on a connected USB keyboard.
+Outside the onscreen keyboard, a short START press sends Return and a short
+SELECT press sends Space (both on release); holding START opens this
+keyboard and holding SELECT opens the change-disk picker. Ctrl, the Amiga
+keys, Help, the cursor keys and the numeric keypad are only available on a
+connected USB keyboard.
 
 ## Audio
 

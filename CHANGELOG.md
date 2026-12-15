@@ -20,6 +20,10 @@
 - SNES: Improved performance
 - New device support: ESP32-P4 on a breadboard
 - New device support: VMU-S3 (replaces VMU)
+- Carmageddon: New carma-go app (Dethrace engine reproduction, port by Dynamight1124); register in the launcher to play with game files in `roms/carmgeddon/`
+- PCSX-ReARMed: ESP32-P4 speedups — RV32Rec default CPU core (Lightrec optional) and optimized RV32 UNAI renderer
+- Amiga: Onscreen keyboard (hold START 700 ms or Options -> Virtual keyboard) with Shift layer and F1-F10, for use without a USB keyboard
+- Amiga: Hold SELECT 700 ms to open the change-disk picker during emulation
 
 
 # Retro-Go 1.46 (2025-11-07)
