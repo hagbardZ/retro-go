@@ -61,6 +61,11 @@ The full image with launcher + amiga-go is written to
   F1-F10, the cursor keys, Caps Lock, Delete, Help and the numeric keypad are
   mapped to their Amiga counterparts. F12 opens the Retro-Go game menu (the
   keyboard does not double as a gamepad in amiga-go).
+- Onscreen keyboard (no USB keyboard needed): press START+SELECT together, or
+  open Options -> Virtual keyboard. D-pad moves the cursor, A types the
+  highlighted character, Y toggles the Shift layer (uppercase/symbols),
+  X is Backspace, START is Return, SELECT is Space, and B closes it. The
+  bottom row (ten F cells, left to right) sends the F1-F10 function keys.
 
 ## Audio
 

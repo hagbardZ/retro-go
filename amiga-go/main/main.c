@@ -38,6 +38,7 @@ static uint8_t *extension_image;
 static bool initialized;
 static char g_scan_dir[RG_PATH_MAX + 1];
 static bool disk_pick_requested;
+static bool keyboard_requested;
 static uint32_t last_buttons;
 static uint8_t pending_key;
 static int pending_key_frames;
@@ -326,10 +327,27 @@ static void audio_discard(void)
 static const rg_keyboard_layout_t amiga_keyboard = {
     .layout = "1234567890"
               "qwertyuiop"
-              "asdfghjkl "
-              "zxcvbnm,./",
+              "asdfghjkl;"
+              "zxcvbnm,./"
+              "-=[]'\\`   "
+              "FFFFFFFFFF",
     .columns = 10,
-    .rows = 4,
+    .rows = 6,
+    .label = "Amiga",
+};
+
+/* Shift layer: same physical keys, shifted meaning (uppercase/symbols).
+ * amiga_type() applies Shift for such characters, so plain text delivery
+ * typed from either layer produces the right Amiga key events. */
+static const rg_keyboard_layout_t amiga_keyboard_shift = {
+    .layout = "!@#$%^&*()"
+              "QWERTYUIOP"
+              "ASDFGHJKL:"
+              "ZXCVBNM<>?"
+              "_+{}|\"~   "
+              "FFFFFFFFFF",
+    .columns = 10,
+    .rows = 6,
     .label = "Amiga",
 };
 
@@ -351,16 +369,38 @@ static void deliver_typed_text(const char *text)
     rg_display_submit(surface, 0);
 }
 
+/* Momentary raw keycode press (for the F1-F10 row, which amiga_type()
+ * cannot reach: those keys have no ASCII character). */
+static void deliver_keycode(uint8_t code)
+{
+    amiga_key(code, true);
+    for (int i = 0; i < 2; i++) {
+        amiga_run_frame();
+        audio_discard();
+    }
+    amiga_key(code, false);
+    for (int i = 0; i < 2; i++) {
+        amiga_run_frame();
+        audio_discard();
+    }
+
+    while (rg_display_is_busy())
+        rg_task_yield();
+    render_surface();
+    rg_display_submit(surface, 0);
+}
+
 static void virtual_keyboard_session(void)
 {
-    const int count = (int)(amiga_keyboard.columns * amiga_keyboard.rows);
+    const rg_keyboard_layout_t *layout = &amiga_keyboard;
+    const int count = (int)(layout->columns * layout->rows);
     int cursor = 0;
 
     rg_audio_set_mute(true);
 
     while (true) {
         rg_gui_draw_virtual_keyboard(RG_GUI_CENTER, RG_GUI_BOTTOM,
-                                     &amiga_keyboard, cursor, false);
+                                     layout, cursor, false);
         rg_input_wait_for_key(RG_KEY_ALL, false, 1000);
 
         const uint32_t buttons = rg_input_read_gamepad();
@@ -368,9 +408,27 @@ static void virtual_keyboard_session(void)
 
         if (buttons & RG_KEY_B)
             break;
+        if (buttons & RG_KEY_Y) {
+            layout = (layout == &amiga_keyboard) ? &amiga_keyboard_shift
+                                                 : &amiga_keyboard;
+            rg_task_delay(60);
+            continue;
+        }
+        if (buttons & RG_KEY_X) {
+            const char backspace[2] = {8, 0}; /* DEL char over amiga_type() */
+            deliver_typed_text(backspace);
+            rg_task_delay(60);
+            continue;
+        }
         if (buttons & RG_KEY_A) {
-            char text[2] = {amiga_keyboard.layout[cursor], 0};
-            deliver_typed_text(text);
+            const int f_row = (int)((layout->rows - 1) * layout->columns);
+            if (cursor >= f_row) {
+                /* Bottom row: ten F cells, left to right = F1..F10 */
+                deliver_keycode((uint8_t)(0x50 + (cursor - f_row)));
+            } else {
+                char text[2] = {layout->layout[cursor], 0};
+                deliver_typed_text(text);
+            }
             rg_task_delay(60);
             continue;
         }
@@ -387,8 +445,8 @@ static void virtual_keyboard_session(void)
 
         if (buttons & RG_KEY_LEFT) --next;
         else if (buttons & RG_KEY_RIGHT) ++next;
-        else if (buttons & RG_KEY_UP) next -= (int)amiga_keyboard.columns;
-        else if (buttons & RG_KEY_DOWN) next += (int)amiga_keyboard.columns;
+        else if (buttons & RG_KEY_UP) next -= (int)layout->columns;
+        else if (buttons & RG_KEY_DOWN) next += (int)layout->columns;
 
         if (next >= 0 && next < count)
             cursor = next;
@@ -475,6 +533,14 @@ static rg_gui_event_t eject_update_cb(rg_gui_option_t *option, rg_gui_event_t ev
     return RG_DIALOG_VOID;
 }
 
+static rg_gui_event_t keyboard_update_cb(rg_gui_option_t *option, rg_gui_event_t event)
+{
+    if (event == RG_DIALOG_ENTER)
+        keyboard_requested = true;
+    snprintf(option->value, 32, "%s", "START+SELECT");
+    return RG_DIALOG_VOID;
+}
+
 static void options_handler(rg_gui_option_t *dest)
 {
     *dest++ = (rg_gui_option_t){0, "Model (restart)", "-",
@@ -483,6 +549,8 @@ static void options_handler(rg_gui_option_t *dest)
                                 RG_DIALOG_FLAG_NORMAL, &disk_update_cb};
     *dest++ = (rg_gui_option_t){0, "Eject disk", "-",
                                 RG_DIALOG_FLAG_NORMAL, &eject_update_cb};
+    *dest++ = (rg_gui_option_t){0, "Virtual keyboard", "-",
+                                RG_DIALOG_FLAG_NORMAL, &keyboard_update_cb};
     *dest = (rg_gui_option_t)RG_DIALOG_END;
 }
 
@@ -695,6 +763,10 @@ void app_main(void)
             if (disk_pick_requested) {
                 disk_pick_requested = false;
                 disk_picker();
+            }
+            if (keyboard_requested) {
+                keyboard_requested = false;
+                virtual_keyboard_session();
             }
             last_buttons = rg_input_read_gamepad();
             while (rg_input_read_gamepad() & (RG_KEY_MENU | RG_KEY_OPTION))
