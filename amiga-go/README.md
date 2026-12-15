@@ -39,7 +39,8 @@ The full image with launcher + amiga-go is written to
   directory as a fallback).
 - Models: A500, A2000, A600, A1200 (option; restart required after change).
 - Content: ADF/RP9 floppy images inserted via the app options, or by holding
-  SELECT for 700 ms (change-disk picker shortcut).
+  SELECT for 700 ms (change-disk picker shortcut). In the picker, UP/DOWN
+  navigate (hold to repeat), LEFT/RIGHT page by 10, A inserts, B cancels.
 
 ## Controls
 

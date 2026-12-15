@@ -655,31 +655,53 @@ static void disk_picker(void)
 
     int sel = 0;
     int selected = -1;
+    uint32_t prev_buttons = 0;
+    uint32_t held_dir = 0;
+    int64_t dir_since_us = 0, last_step_us = 0;
     while (true) {
         const uint32_t buttons = rg_input_read_gamepad();
+        const uint32_t pressed = buttons & ~prev_buttons;
+        const int64_t now = rg_system_timer();
         bool dirty = false;
+        prev_buttons = buttons;
 
-        if (buttons & RG_KEY_B) {
+        if (pressed & RG_KEY_B) {
             break;
-        } else if (buttons & RG_KEY_UP) {
-            sel = (sel + list.count - 1) % list.count;
-            dirty = true;
-        } else if (buttons & RG_KEY_DOWN) {
-            sel = (sel + 1) % list.count;
-            dirty = true;
-        } else if (buttons & RG_KEY_A) {
+        } else if (pressed & RG_KEY_A) {
             selected = sel;
             break;
+        }
+
+        /* Directions: step on press, then repeat after 350 ms at ~11/s.
+         * LEFT/RIGHT page by 10 so long disc lists scroll quickly. */
+        uint32_t dir = 0;
+        int delta = 0;
+        if (buttons & RG_KEY_UP)           { dir = RG_KEY_UP;    delta = -1;  }
+        else if (buttons & RG_KEY_DOWN)    { dir = RG_KEY_DOWN;  delta = 1;   }
+        else if (buttons & RG_KEY_LEFT)    { dir = RG_KEY_LEFT;  delta = -10; }
+        else if (buttons & RG_KEY_RIGHT)   { dir = RG_KEY_RIGHT; delta = 10;  }
+
+        if (dir != held_dir) {
+            held_dir = dir;
+            dir_since_us = now;
+            if (dir) {
+                sel = (sel + delta) % list.count;
+                if (sel < 0) sel += list.count;
+                last_step_us = now;
+                dirty = true;
+            }
+        } else if (dir && now - dir_since_us >= 350000 && now - last_step_us >= 90000) {
+            sel = (sel + delta) % list.count;
+            if (sel < 0) sel += list.count;
+            last_step_us = now;
+            dirty = true;
         }
 
         if (dirty)
             draw_disk_picker_submit(options, list.count, sel);
 
-        /* One action per press (same poll shape as the virtual keyboard). */
-        rg_input_wait_for_key(RG_KEY_ALL, false, 500);
-        rg_input_wait_for_key(RG_KEY_ANY, true, 500);
-        if (!dirty)
-            rg_system_tick(0);
+        rg_task_delay(10);
+        rg_system_tick(0);
     }
 
     rg_input_wait_for_key(RG_KEY_ALL, false, 500);
