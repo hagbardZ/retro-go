@@ -28,19 +28,7 @@ extern "C" {
 #include "psxcommon.h"
 
 #if defined(CONFIG_IDF_TARGET_ESP32P4)
-/* Keep the large, cold libpcsxcore BSS objects (the 2x128 KiB memory-card
- * buffers in sio.c, the MDEC tables and a few BIOS file vars) in external
- * RAM on P4. If they live in internal .bss they consume ~256 KiB of the
- * internal heap, which is the only memory xTaskCreatePinnedToCore may use
- * for task stacks (pvPortMalloc -> MALLOC_CAP_INTERNAL). On targets with
- * extra internal-RAM consumers (e.g. USB host mass storage) the internal
- * heap ends up too fragmented to allocate the 48 KiB emu_task stack and
- * app_main() aborts with "Failed to create emu_task". These objects are
- * cold (memory-card I/O, FMV decoding, BIOS file ops), so PSRAM residency
- * has no meaningful impact on emulation performance. Requires
- * CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY=y (already set by the P4
- * targets); mirrors the existing ESP32-S3 definition below. */
-#define CORE_BSS_ATTR EXT_RAM_BSS_ATTR
+#define CORE_BSS_ATTR 
 #define CORE_DATA_ATTR 
 #elif defined(CONFIG_IDF_TARGET_ESP32S3)
 #define CORE_BSS_ATTR EXT_RAM_BSS_ATTR
@@ -96,6 +84,9 @@ typedef struct {
 	void (*Notify)(enum R3000Anote note, void *data);
 	void (*ApplyConfig)();
 	void (*Shutdown)();
+#ifdef PCSX_RV32REC
+	u32 (*ExecuteBlocks)(struct psxRegisters *, u32);
+#endif
 } R3000Acpu;
 
 extern R3000Acpu *psxCpu;
@@ -211,6 +202,7 @@ enum R3000Abdt {
 	// corresponds to bits 31,30 of Cause reg
 	R3000A_BRANCH_TAKEN = 3,
 	R3000A_BRANCH_NOT_TAKEN = 2,
+	R3000A_BRANCH_HLE_RETURN = 1,
 	// none or tells that there was an exception in DS back to doBranch
 	R3000A_BRANCH_NONE_OR_EXCEPTION = 0,
 };
@@ -273,6 +265,16 @@ typedef struct psxRegisters {
 	} ptrs;
 } psxRegisters;
 
+/* A GTE busy cycle at most 44 ahead is pending, otherwise past. Before the
+   cycle grows by extra, one that would then be over 2^30 cycles old moves
+   to the new cycle, so it does not wrap into the 32-bit stall window. */
+static inline void psxGteBusyRefresh(psxRegisters *regs, u32 extra) {
+	u32 ahead = regs->gteBusyCycle - regs->cycle;
+	s64 age = ahead <= 44 ? -(s64)ahead : (s64)(u32)-ahead;
+
+	if (age + extra > (1 << 30))
+		regs->gteBusyCycle = regs->cycle + extra;
+}
 extern psxRegisters psxRegs;
 
 /* new_dynarec stuff */
