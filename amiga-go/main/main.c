@@ -363,10 +363,12 @@ static void deliver_typed_text(const char *text)
         audio_discard();
     }
 
+    /* Render into the surface only: the keyboard session draws its overlay
+     * into the same surface and submits once, so the keyboard does not
+     * flash off-screen between the Amiga update and the overlay redraw. */
     while (rg_display_is_busy())
         rg_task_yield();
     render_surface();
-    rg_display_submit(surface, 0);
 }
 
 /* Momentary raw keycode press (for the F1-F10 row, which amiga_type()
@@ -387,6 +389,14 @@ static void deliver_keycode(uint8_t code)
     while (rg_display_is_busy())
         rg_task_yield();
     render_surface();
+}
+
+static void draw_keyboard_submit(const rg_keyboard_layout_t *layout, int cursor)
+{
+    while (rg_display_is_busy())
+        rg_task_yield();
+    rg_gui_draw_virtual_keyboard(RG_GUI_CENTER, RG_GUI_BOTTOM,
+                                 layout, cursor, false);
     rg_display_submit(surface, 0);
 }
 
@@ -398,29 +408,32 @@ static void virtual_keyboard_session(void)
 
     rg_audio_set_mute(true);
 
+    /* Composite the keyboard into the Amiga surface in RAM and submit once
+     * per change. Without rg_gui_set_surface() every gui draw primitive
+     * goes over SPI individually, which is slow and repaints the keyboard
+     * key by key (visible flicker). Only redraw when something changed:
+     * the old loop repainted the full keyboard on every 1 s wait timeout. */
+    rg_gui_set_surface(surface);
+    draw_keyboard_submit(layout, cursor);
+
     while (true) {
-        rg_gui_draw_virtual_keyboard(RG_GUI_CENTER, RG_GUI_BOTTOM,
-                                     layout, cursor, false);
-        rg_input_wait_for_key(RG_KEY_ALL, false, 1000);
+        rg_input_wait_for_key(RG_KEY_ALL, false, 500);
 
         const uint32_t buttons = rg_input_read_gamepad();
         int next = cursor;
+        bool dirty = false;
 
         if (buttons & RG_KEY_B)
             break;
         if (buttons & RG_KEY_Y) {
             layout = (layout == &amiga_keyboard) ? &amiga_keyboard_shift
                                                  : &amiga_keyboard;
-            rg_task_delay(60);
-            continue;
-        }
-        if (buttons & RG_KEY_X) {
+            dirty = true;
+        } else if (buttons & RG_KEY_X) {
             const char backspace[2] = {8, 0}; /* DEL char over amiga_type() */
             deliver_typed_text(backspace);
-            rg_task_delay(60);
-            continue;
-        }
-        if (buttons & RG_KEY_A) {
+            dirty = true;
+        } else if (buttons & RG_KEY_A) {
             const int f_row = (int)((layout->rows - 1) * layout->columns);
             if (cursor >= f_row) {
                 /* Bottom row: ten F cells, left to right = F1..F10 */
@@ -429,30 +442,38 @@ static void virtual_keyboard_session(void)
                 char text[2] = {layout->layout[cursor], 0};
                 deliver_typed_text(text);
             }
-            rg_task_delay(60);
-            continue;
-        }
-        if (buttons & RG_KEY_START) {
+            dirty = true;
+        } else if (buttons & RG_KEY_START) {
             deliver_typed_text("\n");
-            rg_task_delay(60);
-            continue;
-        }
-        if (buttons & RG_KEY_SELECT) {
+            dirty = true;
+        } else if (buttons & RG_KEY_SELECT) {
             deliver_typed_text(" ");
-            rg_task_delay(60);
-            continue;
+            dirty = true;
+        } else {
+            if (buttons & RG_KEY_LEFT) --next;
+            else if (buttons & RG_KEY_RIGHT) ++next;
+            else if (buttons & RG_KEY_UP) next -= (int)layout->columns;
+            else if (buttons & RG_KEY_DOWN) next += (int)layout->columns;
+
+            if (next >= 0 && next < count && next != cursor) {
+                cursor = next;
+                dirty = true;
+            }
         }
 
-        if (buttons & RG_KEY_LEFT) --next;
-        else if (buttons & RG_KEY_RIGHT) ++next;
-        else if (buttons & RG_KEY_UP) next -= (int)layout->columns;
-        else if (buttons & RG_KEY_DOWN) next += (int)layout->columns;
-
-        if (next >= 0 && next < count)
-            cursor = next;
-
-        rg_system_tick(0);
+        if (dirty) {
+            rg_task_delay(60);
+            draw_keyboard_submit(layout, cursor);
+        } else {
+            rg_system_tick(0);
+        }
     }
+
+    rg_gui_set_surface(NULL);
+    while (rg_display_is_busy())
+        rg_task_yield();
+    render_surface();
+    rg_display_submit(surface, 0);
 
     audio_discard();
     rg_audio_set_mute(false);
