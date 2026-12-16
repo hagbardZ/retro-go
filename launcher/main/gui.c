@@ -591,8 +591,11 @@ void gui_load_preview(tab_t *tab)
 
         order >>= 4;
 
-        // Give up on any button press to improve responsiveness
-        if ((gui.joystick |= rg_input_read_gamepad()))
+        // Give up on any button press to improve responsiveness.
+        // Do not store it in gui.joystick: the main loop owns that state
+        // for edge/repeat detection, and a press absorbed here looked
+        // already-held there, firing repeats with stale acceleration.
+        if (rg_input_read_gamepad())
             break;
 
         if (file->missing_cover & (1 << type))

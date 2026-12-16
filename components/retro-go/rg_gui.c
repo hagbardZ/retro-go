@@ -974,33 +974,38 @@ intptr_t rg_gui_dialog(const char *title, const rg_gui_option_t *options_const, 
         joystick = rg_input_read_gamepad();
         event = RG_DIALOG_VOID;
 
-        if (joystick ^ joystick_old)
+        /* Act on newly-appeared bits only, so a mask change that merely
+         * drops a bit (e.g. diagonal DOWN|RIGHT settling to DOWN) does
+         * not step a second time. After 300 ms with no event the held
+         * key counts as newly pressed again (hold-repeat). */
+        uint32_t pressed = joystick & ~joystick_old;
+        if (pressed)
         {
             bool active_selection = options_count && options[sel].flags == RG_DIALOG_FLAG_NORMAL;
             rg_gui_callback_t callback = active_selection ? options[sel].update_cb : NULL;
 
-            if (joystick & RG_KEY_UP) {
+            if (pressed & RG_KEY_UP) {
                 if (--sel < 0) sel = options_count - 1;
             }
-            else if (joystick & RG_KEY_DOWN) {
+            else if (pressed & RG_KEY_DOWN) {
                 if (++sel > options_count - 1) sel = 0;
             }
-            else if (joystick & (RG_KEY_B|RG_KEY_OPTION|RG_KEY_MENU)) {
+            else if (pressed & (RG_KEY_B|RG_KEY_OPTION|RG_KEY_MENU)) {
                 event = RG_DIALOG_CANCEL;
             }
-            else if (joystick & RG_KEY_LEFT && callback) {
+            else if (pressed & RG_KEY_LEFT && callback) {
                 event = callback(&options[sel], RG_DIALOG_PREV);
                 redraw = true;
             }
-            else if (joystick & RG_KEY_RIGHT && callback) {
+            else if (pressed & RG_KEY_RIGHT && callback) {
                 event = callback(&options[sel], RG_DIALOG_NEXT);
                 redraw = true;
             }
-            else if (joystick & RG_KEY_A && callback) {
+            else if (pressed & RG_KEY_A && callback) {
                 event = callback(&options[sel], RG_DIALOG_ENTER);
                 redraw = true;
             }
-            else if (joystick & RG_KEY_A && active_selection) {
+            else if (pressed & RG_KEY_A && active_selection) {
                 event = RG_DIALOG_SELECT;
             }
 
@@ -1018,7 +1023,7 @@ intptr_t rg_gui_dialog(const char *title, const rg_gui_option_t *options_const, 
                     break;
 
                 // Otherwise move to the next
-                sel += (joystick == RG_KEY_UP) ? -1 : 1;
+                sel += (pressed == RG_KEY_UP) ? -1 : 1;
 
                 if (sel < 0)
                     sel = options_count - 1;
@@ -1428,41 +1433,42 @@ char *rg_gui_input_str(const char *title, const char *message, const char *defau
 
     while (true)
     {
-        // Handle input similar to rg_gui_dialog
+        // Handle input similar to rg_gui_dialog (act on newly-appeared bits only)
         joystick_old = ((rg_system_timer() - joystick_last) > 300000) ? 0 : joystick;
         joystick = rg_input_read_gamepad();
 
-        if (joystick ^ joystick_old)
+        uint32_t pressed = joystick & ~joystick_old;
+        if (pressed)
         {
-            if (joystick & RG_KEY_LEFT)
+            if (pressed & RG_KEY_LEFT)
             {
                 cursor_pos--;
                 if (cursor_pos < 0)
                     cursor_pos = (current_layout->columns * current_layout->rows) - 1;
                 redraw = true;
             }
-            else if (joystick & RG_KEY_RIGHT)
+            else if (pressed & RG_KEY_RIGHT)
             {
                 cursor_pos++;
                 if (cursor_pos >= current_layout->columns * current_layout->rows)
                     cursor_pos = 0;
                 redraw = true;
             }
-            else if (joystick & RG_KEY_UP)
+            else if (pressed & RG_KEY_UP)
             {
                 cursor_pos -= current_layout->columns;
                 if (cursor_pos < 0)
                     cursor_pos += current_layout->columns * current_layout->rows;
                 redraw = true;
             }
-            else if (joystick & RG_KEY_DOWN)
+            else if (pressed & RG_KEY_DOWN)
             {
                 cursor_pos += current_layout->columns;
                 if (cursor_pos >= current_layout->columns * current_layout->rows)
                     cursor_pos -= current_layout->columns * current_layout->rows;
                 redraw = true;
             }
-            else if (joystick & RG_KEY_A)
+            else if (pressed & RG_KEY_A)
             {
                 if (input_length < sizeof(input_buffer) - 4)
                 {
@@ -1475,7 +1481,7 @@ char *rg_gui_input_str(const char *title, const char *message, const char *defau
                     redraw = true;
                 }
             }
-            else if (joystick & RG_KEY_B)
+            else if (pressed & RG_KEY_B)
             {
                 // Backspace
                 while (input_length > 0)
@@ -1488,7 +1494,7 @@ char *rg_gui_input_str(const char *title, const char *message, const char *defau
                 input_buffer[input_length] = '\0';
                 redraw = true;
             }
-            else if (joystick & RG_KEY_SELECT)
+            else if (pressed & RG_KEY_SELECT)
             {
                 // Toggle between layouts (Shift/Symbols)
                 layout_idx = (layout_idx + 1) % RG_COUNT(keyboard_layouts);
@@ -1497,12 +1503,12 @@ char *rg_gui_input_str(const char *title, const char *message, const char *defau
                 redraw = true;
                 redraws = 0;
             }
-            else if (joystick & RG_KEY_START)
+            else if (pressed & RG_KEY_START)
             {
                 // OK/Enter - confirm input
                 break;
             }
-            else if (joystick & (RG_KEY_MENU | RG_KEY_OPTION))
+            else if (pressed & (RG_KEY_MENU | RG_KEY_OPTION))
             {
                 // Cancel
                 cancelled = true;
@@ -1756,9 +1762,11 @@ static void bluetooth_menu(void)
         joystick_old = ((rg_system_timer() - joystick_last) > 300000) ? 0 : joystick;
         joystick = rg_input_read_gamepad();
 
-        if (joystick ^ joystick_old)
+        /* Act on newly-appeared bits only (see rg_gui_dialog). */
+        uint32_t pressed = joystick & ~joystick_old;
+        if (pressed)
         {
-            if (joystick & RG_KEY_UP)
+            if (pressed & RG_KEY_UP)
             {
                 for (int tries = 0; tries < options_count; tries++)
                 {
@@ -1767,7 +1775,7 @@ static void bluetooth_menu(void)
                 }
                 redraw = true;
             }
-            else if (joystick & RG_KEY_DOWN)
+            else if (pressed & RG_KEY_DOWN)
             {
                 for (int tries = 0; tries < options_count; tries++)
                 {
@@ -1776,11 +1784,11 @@ static void bluetooth_menu(void)
                 }
                 redraw = true;
             }
-            else if (joystick & (RG_KEY_B | RG_KEY_OPTION | RG_KEY_MENU))
+            else if (pressed & (RG_KEY_B | RG_KEY_OPTION | RG_KEY_MENU))
             {
                 break;
             }
-            else if ((joystick & RG_KEY_A) && options[sel].flags == RG_DIALOG_FLAG_NORMAL)
+            else if ((pressed & RG_KEY_A) && options[sel].flags == RG_DIALOG_FLAG_NORMAL)
             {
                 notice[0] = '\0';
                 switch (options[sel].arg)

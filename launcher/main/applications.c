@@ -158,8 +158,9 @@ static uint32_t crc_read_file(retro_file_t *file, bool interactive)
 
         while (count != 0)
         {
-            // Give up on any button press to improve responsiveness
-            if (interactive && (gui.joystick = rg_input_read_gamepad()))
+            // Give up on any button press to improve responsiveness.
+            // Do not store it in gui.joystick (see gui_load_preview).
+            if (interactive && rg_input_read_gamepad())
                 break;
 
             count = fread(buffer, 1, sizeof(buffer), fp);

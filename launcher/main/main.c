@@ -240,18 +240,27 @@ static void retro_loop(void)
 
         if ((gui.joystick = rg_input_read_gamepad()))
         {
-            if (prev_joystick != gui.joystick)
+            /* Fire on newly-appeared bits only: a mask change that merely
+             * drops a bit (e.g. a diagonal DOWN|RIGHT settling to DOWN)
+             * is not a new press and must not step a second time. */
+            if (gui.joystick & ~prev_joystick)
             {
                 joystick = gui.joystick;
                 repeats = 0;
                 next_repeat = rg_system_timer() + 400000;
             }
-            else if ((rg_system_timer() - next_repeat) >= 0)
+            else if (gui.joystick == prev_joystick && (rg_system_timer() - next_repeat) >= 0)
             {
                 joystick = gui.joystick;
                 repeats++;
                 next_repeat = rg_system_timer() + 400000 / (repeats + 1);
             }
+        }
+        else
+        {
+            /* No key held: drop acceleration so the next press starts fresh. */
+            repeats = 0;
+            next_repeat = 0;
         }
 
         if (joystick & (RG_KEY_MENU|RG_KEY_OPTION))
