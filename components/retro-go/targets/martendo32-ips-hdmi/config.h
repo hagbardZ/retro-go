@@ -150,10 +150,9 @@
     {RG_KEY_MENU,   .src = RG_KEY_START | RG_KEY_SELECT},\
     {RG_KEY_OPTION, .src = RG_KEY_START | RG_KEY_A},\
 }
-// Longer release debounce than the default (2): soft membrane keys read as
-// release+re-press ("bounce") in the launcher with only 2 zero samples.
-// Press stays at the default 2 samples, so game input latency is unchanged.
-#define RG_GAMEPAD_DEBOUNCE_RELEASE (4)
+// Release debounce stays at the default (2 samples): the launcher bounce
+// was stale repeat state (fixed in launcher/main.c), and a longer release
+// delay only extends every tap's seen-hold time in games.
 
 
 /****************************************************************************
