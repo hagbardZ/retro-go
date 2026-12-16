@@ -14,6 +14,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 
 #define OUTPUT_WIDTH  320
 #define OUTPUT_HEIGHT 240
@@ -661,14 +662,25 @@ static void disk_picker(void)
         return;
     }
 
+    /* Open on the inserted disk when it is in this folder's list. */
+    int sel = 0;
+    if (current) {
+        const char *current_name = rg_basename(current);
+        for (int i = 0; i < list.count; i++) {
+            if (strcasecmp(list.names[i], current_name) == 0) {
+                sel = i;
+                break;
+            }
+        }
+    }
+
     rg_gui_set_surface(surface);
     rg_gui_draw_status_bars();
-    draw_disk_picker_submit(&list, 0);
+    draw_disk_picker_submit(&list, sel);
 
     /* Drain the press that opened the picker (hold-SELECT / menu entry). */
     rg_input_wait_for_key(RG_KEY_ALL, false, 500);
 
-    int sel = 0;
     int selected = -1;
     uint32_t prev_buttons = 0;
     uint32_t held_dir = 0;
