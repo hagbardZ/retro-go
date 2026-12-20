@@ -400,6 +400,8 @@ Sidekick-Tasten fehlen.
 | MENU | DOOM-Menü (Esc) |
 | OPTION | Automap |
 
+> **Retro-Go-Savestates sind für DOOM nicht implementiert:** Halte MENU (START+SELECT) gedrückt, öffnet sich das Retro-Go-Menü. Dort zeigt „Speichern & Fortsetzen“/„Laden“ nur „Nicht implementiert — bitte das Ingame-Menü verwenden“ (prboom-go/main/main.c:493–503). Das Speichern/Laden über das Spiel selbst funktioniert: Tippe kurz auf MENU (START+SELECT) — dadurch wird Esc gesendet und das DOOM-Menü geöffnet. Wähle im DOOM-Menü SPEICHERN, wähle mit ↑/↓ einen der 8 Slots und drücke A. Der Spielstand wird sofort mit automatisch generiertem Namen gespeichert (keine Texteingabe); es erscheint „Game saved!“. Laden funktioniert genauso über LADEN im DOOM-Menü. Die Dateien werden auf der SD-Karte unter `/sd/retro-go/saves/doom/sav<Mission>-<Slot>.dsg` abgelegt. Wichtig: Tippen statt Halten — hältst du MENU etwa 0,5 s gedrückt, öffnet sich das Retro-Go-Menü (oder liegt darüber). Ein kurzes Tippen öffnet das DOOM-Menü. Quick Save (F2/F3) ist dem Gamepad nicht zugewiesen; verwende deshalb immer das DOOM-Menü.
+
 ## 13. MP3-Player
 
 | Taste | Aktion |

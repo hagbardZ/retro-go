@@ -389,6 +389,11 @@ sidekick buttons.
 | MENU | DOOM menu (Esc) |
 | OPTION | Automap |
 
+- Retro-Go savestates are not implemented for DOOM: holding MENU (START+SELECT) opens the Retro-Go menu, but Save & Continue/Load there only shows “Not implemented — please use the in-game menu” (prboom-go/main/main.c:493-503).
+- DOOM savegame works: tap MENU (START+SELECT) briefly — that sends Esc and opens the DOOM menu. Go to SAVE GAME, pick one of the 8 slots with ↑/↓, press A. It saves immediately with an auto-generated name (no text entry) and shows “Game saved!”. Loading works the same way via LOAD GAME in that menu.
+- Files are written to /sd/retro-go/saves/doom/sav<mission>-<slot>.dsg on the SD card.
+- Caveat: tap vs hold matters — holding MENU for ~0.5 s opens the Retro-Go menu instead of (or on top of) the DOOM menu. A quick tap gives you the DOOM menu. Quicksave (F2/F3) isn't mapped to the gamepad, so always use the menu.
+
 ## 13. MP3 player
 
 | Button | Action |
