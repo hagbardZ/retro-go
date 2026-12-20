@@ -3,8 +3,8 @@
 # make here, a relative KICK= (e.g. roms/x.rom) resolves under this
 # directory and must be given as an absolute path instead.
 ROOT      := ../../..
-MUSASHI   := ../../../../esp32emu/components/musashi
-EMUDBG    := ../../../../esp32emu/components/emudbg
+MUSASHI   := ../../musashi
+EMUDBG    := ../../emudbg
 AMI       := ..
 BUILD     := build
 CFLAGS    := -O2 -g -Wall -Wextra -Wno-unused-parameter -DM68K_INSTRUCTION_HOOK=2 -DM68K_RUNTIME -DM68K_NO_BUS_ERRORS -DM68K_PROGRAM_READS -DM68K_PREFETCH -I$(AMI)/include -I$(AMI) -I$(MUSASHI) -I$(MUSASHI)/musashi -I$(MUSASHI)/generated -I$(EMUDBG)/include

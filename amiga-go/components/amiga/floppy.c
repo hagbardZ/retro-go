@@ -27,6 +27,16 @@
  * package's disks are unpacked once each into a hidden ADF beside it
  * (".<name>.rp9.<n>.adf", written to like any ADF); putting the package in
  * the same drive again takes its next disk.
+ *
+ * A disk swapped in while one was in does not appear at once: the drive
+ * shows empty for SWAP_EMPTY_CYCLES of emulated time first (the old disk
+ * is flushed and ejected, /CHNG low, /RDY high, steps while empty do not
+ * clear /CHNG), and only then is the staged image put in (/CHNG low again
+ * until a step after a status read). Software looks for that empty state
+ * between disks (DOS/trackdisk via TD_CHANGESTATE, loaders polling the
+ * CIA lines); a same-instant swap is invisible to it and multi-disk games
+ * (Zack McKracken, Flashback) wait for disk 2 forever. WinUAE and the
+ * libretro UAE core swap the same way, with a similar empty delay.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -51,10 +61,10 @@
 #define SECTOR_WORDS    544
 #define SYNC            0x4489
 #define SPINUP_CYCLES   (7093790 * 2 / 5)   /* /RDY 400 ms after the motor starts */
+#define SWAP_EMPTY_CYCLES (7093790 * 2) /* a swapped-in disk appears after 2 s empty */
 #define ADK_WORDSYNC    0x0400
 
 typedef struct {
-    bool present;
     bool motor;
     bool selected;
     int cylinder;
@@ -77,6 +87,13 @@ typedef struct {
     char shown[256];                /* what the drive has in it (the .rp9 itself) */
     int rp9_disk, rp9_disks;
     bool fast;                      /* turning 8x as fast (amiga_floppy_insert()) */
+    bool ever_present;              /* a disk was in since the reset (later swaps stay delayed) */
+    int insert_in;                  /* clocks until the staged disk appears (>0: pending) */
+    char stage_path[256];           /* the staged image's file for take() */
+    char stage_shown[256];          /* what the staged disk shows once in (an .rp9 itself) */
+    bool stage_ro;
+    bool stage_turbo;
+    int stage_rp9_disk, stage_rp9_disks;
     bool protect;
     uint8_t dirty[(EXT_TRACKS + 7) / 8];
     bool any_dirty;
@@ -385,17 +402,35 @@ static void write_ext_track(drive_t *d, int track)
 
 /* ---- The drives ---- */
 
+/* A drive is there when it's the internal one or a disk is in it (one
+ * staged counts): an external unit with no image reads as absent (its
+ * ID reads $FFFFFFFF), so Kickstart's trackdisk refuses to open it and
+ * DOS never mounts DF1: to answer accesses with a "no disk present in
+ * unit 1" requester. A 1-drive A500 is the same, and games then use the
+ * DF0: swap the prompt asks for (Zack McKracken checks DF1: for its
+ * second disk and gave up on the requester instead) */
+static bool drive_present(const drive_t *d)
+{
+    return (d - s_drive) == 0 || d->data != NULL || d->insert_in > 0;
+}
+
 void floppy_reset(void)
 {
     s_at = ami_now();
     for (int i = 0; i < DRIVES; i++) {
         drive_t *d = &s_drive[i];
-        d->present = i < AMIGA_FLOPPIES;
         d->motor = false;
         d->selected = false;
         d->cylinder = 0;
         d->changed = true;
         d->chng_seen = false;
+        /* A fresh start with no disk in has no stale DOS state for a swap
+         * to invalidate (the next insert is a boot disk, at once); a disk
+         * in or staged across a reset keeps later swaps delayed, and a
+         * staged swap survives the reset */
+        if (!d->data && d->insert_in <= 0) {
+            d->ever_present = false;
+        }
         d->id_bit = 0;
         d->pos = 0;
         d->frac = 0;
@@ -434,7 +469,7 @@ void floppy_control(uint8_t old, uint8_t prb)
     if ((old & 0x01) && !(prb & 0x01)) {
         for (int i = 0; i < DRIVES; i++) {
             drive_t *d = &s_drive[i];
-            if (!d->selected || !d->present) {
+            if (!d->selected || !drive_present(d)) {
                 continue;
             }
             if (prb & 0x02) {
@@ -463,7 +498,7 @@ uint8_t floppy_status(void)
     uint8_t v = 0x3C;
     for (int i = 0; i < DRIVES; i++) {
         drive_t *d = &s_drive[i]; /* non-const: reading /CHNG latches chng_seen */
-        if (!d->selected || !d->present) {
+        if (!d->selected || !drive_present(d)) {
             continue;
         }
         /* a 3.5" drive: its ID through /RDY while the motor is off, all
@@ -473,7 +508,10 @@ uint8_t floppy_status(void)
          * none it knew and never read it); ready once up to speed
          */
         bool id = d->data && d->sectors == SECTORS_HD ? (d->id_bit & 1) == 0 : true;
-        if (d->motor ? d->spinup <= 0 : id) {
+        /* /RDY with the motor on means spinning up to speed with a disk
+         * in: an empty drive (a swap's empty spell included) never
+         * asserts it, which is how trackdisk sees the drive empty */
+        if (d->motor ? (d->spinup <= 0 && d->data) : id) {
             v &= ~0x20;
         }
         if (d->cylinder == 0) {
@@ -495,7 +533,7 @@ static drive_t *reading(void)
 {
     for (int i = 0; i < DRIVES; i++) {
         drive_t *d = &s_drive[i];
-        if (d->selected && d->present && d->motor && d->data) {
+        if (d->selected && drive_present(d) && d->motor && d->data) {
             return d;
         }
     }
@@ -592,6 +630,8 @@ static void word_passes(drive_t *d)
     }
 }
 
+static void staged_in(int drive);      /* a staged swap disk appears (below) */
+
 /* Bring DMA up to its start/stop or enable change. A DSKLEN write
  * partway through a line must not capture words that passed
  * earlier in that line (Hyperion could lose a sync and decode a short
@@ -609,6 +649,13 @@ void floppy_sync(int at)
         drive_t *d = &s_drive[i];
         if (d->motor && d->spinup > 0) {
             d->spinup -= cycles;
+        }
+        if (d->insert_in > 0) {
+            /* a swap's empty spell runs on emulated time, motor or not */
+            d->insert_in -= cycles;
+            if (d->insert_in <= 0) {
+                staged_in(i);
+            }
         }
         if (!d->motor || !d->data) {
             continue;
@@ -806,6 +853,9 @@ static bool take(int drive, const char *file, bool ro)
     d->ext_moved = false;
     d->changed = true;
     d->chng_seen = false;
+    if (d->motor) {
+        d->spinup = SPINUP_CYCLES; /* a just-inserted disk must spin up before /RDY */
+    }
     memset(d->dirty, 0, sizeof(d->dirty));
     d->any_dirty = false;
     snprintf(d->path, sizeof(d->path), "%s", file);
@@ -891,41 +941,98 @@ static bool load_rp9(int drive, const char *path, int n, const rp9_t *r)
     return true;
 }
 
+/* A staged swap's disk appears: its bytes are still in the drive's
+ * buffer (nothing else may stage into it meanwhile: a new insert ejects
+ * first, which cancels the staging) */
+static void staged_in(int drive)
+{
+    drive_t *d = &s_drive[drive];
+    d->insert_in = 0;
+    if (!buffers(drive, d->size) || !take(drive, d->stage_path, d->stage_ro)) {
+        AMI_LOGW("DF%d: staged disk %s unusable", drive, d->stage_path);
+        d->data = NULL;
+        return;
+    }
+    if (d->stage_rp9_disks) {
+        snprintf(d->shown, sizeof(d->shown), "%s", d->stage_shown);
+        d->rp9_disk = d->stage_rp9_disk;
+        d->rp9_disks = d->stage_rp9_disks;
+        d->fast = d->stage_turbo && !d->ext;
+    }
+    AMI_LOGI("DF%d: %s", drive, d->shown);
+}
+
 bool amiga_floppy_insert(int drive, const char *path)
 {
     if (drive < 0 || drive >= AMIGA_FLOPPIES) {
         return false;
     }
     drive_t *d = &s_drive[drive];
-    if (!has_ext(path, ".rp9")) {
-        amiga_floppy_eject(drive);
+    bool rp9 = has_ext(path, ".rp9");
+    rp9_t r;
+    int n = 0;
+    bool turbo = false;
+
+    if (rp9) {
+        if (!rp9_read(path, &r)) {
+            AMI_LOGW("DF%d: %s: not an RP9 package", drive, path);
+            return false;
+        }
+        if (r.disks == 0) {
+            AMI_LOGW("DF%d: %s has no floppy disks (a hard disk image: not yet)", drive, path);
+            return false;
+        }
+        /* the same package again: its next disk (in or already staged) */
+        const char *shown = d->insert_in > 0 ? d->stage_shown : d->shown;
+        int cur_disks = d->insert_in > 0 ? d->stage_rp9_disks : d->rp9_disks;
+        int cur_disk = d->insert_in > 0 ? d->stage_rp9_disk : d->rp9_disk;
+        if ((d->data || d->insert_in > 0) && cur_disks && strcmp(shown, path) == 0) {
+            n = (cur_disk + 1) % r.disks;
+        }
+        turbo = r.turbo;
+    }
+
+    /* Once a disk has been in, every later insert is a swap: the new disk
+     * is staged below and appears only after the empty spell, so software
+     * sees the drive go empty in between (see the file's head). The first
+     * insert after a reset (the boot disk) appears at once. */
+    bool defer = d->ever_present;
+    amiga_floppy_eject(drive);          /* flush the old disk; cancels any staging */
+    if (!rp9) {
         if (!load_file(drive, path)) {
             return false;
         }
         AMI_LOGI("DF%d: %s%s", drive, path, d->protect ? " (write protected)" : "");
+    } else {
+        if (!load_rp9(drive, path, n, &r)) {
+            return false;
+        }
+        snprintf(d->shown, sizeof(d->shown), "%s", path);
+        d->rp9_disk = n;
+        d->rp9_disks = r.disks;
+        d->fast = r.turbo && !d->ext;
+        AMI_LOGI("DF%d: %s, disk %d of %d (%s, Kickstart %d.%d wanted)", drive, r.title, n + 1, r.disks, r.system,
+                 r.rom / 100, r.rom % 100 / 10);
+    }
+    d->ever_present = true;
+    if (!defer) {
         return true;
     }
-    rp9_t r;
-    if (!rp9_read(path, &r)) {
-        AMI_LOGW("DF%d: %s: not an RP9 package", drive, path);
-        return false;
-    }
-    if (r.disks == 0) {
-        AMI_LOGW("DF%d: %s has no floppy disks (a hard disk image: not yet)", drive, path);
-        return false;
-    }
-    /* the same package again: its next disk */
-    int n = d->data && d->rp9_disks && strcmp(d->shown, path) == 0 ? (d->rp9_disk + 1) % r.disks : 0;
-    amiga_floppy_eject(drive);
-    if (!load_rp9(drive, path, n, &r)) {
-        return false;
-    }
-    snprintf(d->shown, sizeof(d->shown), "%s", path);
-    d->rp9_disk = n;
-    d->rp9_disks = r.disks;
-    d->fast = r.turbo && !d->ext;
-    AMI_LOGI("DF%d: %s, disk %d of %d (%s, Kickstart %d.%d wanted)", drive, r.title, n + 1, r.disks, r.system,
-             r.rom / 100, r.rom % 100 / 10);
+    /* Hide the staged disk until the empty spell is over: the drive reads
+     * empty (/CHNG low, no data) while the image waits in the buffer */
+    memcpy(d->stage_path, d->path, sizeof(d->stage_path));
+    memcpy(d->stage_shown, d->shown, sizeof(d->stage_shown));
+    d->stage_ro = d->protect;
+    d->stage_turbo = turbo;
+    d->stage_rp9_disk = d->rp9_disk;
+    d->stage_rp9_disks = d->rp9_disks;
+    d->insert_in = SWAP_EMPTY_CYCLES;
+    d->data = NULL;
+    d->path[0] = 0;
+    d->shown[0] = 0;
+    d->rp9_disks = 0;
+    d->changed = true;
+    d->chng_seen = false;
     return true;
 }
 
@@ -938,6 +1045,7 @@ void amiga_floppy_eject(int drive)
     flush_drive(d);
     d->data = NULL;
     d->mfm_track = -1;
+    d->insert_in = 0;               /* an eject cancels a staged swap */
     d->path[0] = 0;
     d->shown[0] = 0;
     d->rp9_disks = 0;

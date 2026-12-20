@@ -168,6 +168,12 @@ int amiga_audio_pending(void);                      /* frames waiting */
  * same package again: its next disk). The disk turns 8x as fast when it
  * can take it: an AmigaDOS disk with a filesystem, an RP9 marked
  * "turbo-floppy"; others (own loaders, copy protection) at the real speed.
+ *
+ * Swapping: once a disk has been in, an insert first ejects it and the
+ * drive shows empty for about 2 s of emulated time before the new disk
+ * appears (software checks for that empty state between disks; a
+ * same-instant swap is invisible to it). The boot disk, first in a
+ * drive, appears at once.
  */
 bool amiga_floppy_insert(int drive, const char *path);
 void amiga_floppy_eject(int drive);
