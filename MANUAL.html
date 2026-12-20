@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Martendo32 – User Manual</title>
+<style>
+  :root {
+    --bg: #f7f5f2;
+    --fg: #222;
+    --muted: #666;
+    --line: #d8d2c8;
+    --accent: #8a2c2c;
+    --code: #efe9e0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 2rem 1rem 4rem;
+    background: var(--bg);
+    color: var(--fg);
+    font: 17px/1.6 -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  main { max-width: 860px; margin: 0 auto; }
+  h1 {
+    font-size: 2rem;
+    line-height: 1.2;
+    margin: 0 0 1.5rem;
+    padding-bottom: .6rem;
+    border-bottom: 3px solid var(--accent);
+  }
+  h2 {
+    font-size: 1.35rem;
+    margin: 2.4rem 0 .8rem;
+    padding-bottom: .3rem;
+    border-bottom: 1px solid var(--line);
+  }
+  h3 { font-size: 1.1rem; margin: 1.8rem 0 .5rem; }
+  p { margin: .7rem 0; }
+  figure { margin: 1.4rem 0 2rem; text-align: center; }
+  figure img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto;
+    border-radius: 8px;
+    box-shadow: 0 4px 20px rgba(0,0,0,.18);
+  }
+  figcaption {
+    margin-top: .5rem;
+    font-size: .9rem;
+    color: var(--muted);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1rem 0 1.4rem;
+    font-size: .95rem;
+  }
+  th, td {
+    text-align: left;
+    vertical-align: top;
+    padding: .45rem .7rem;
+    border: 1px solid var(--line);
+  }
+  th { background: var(--code); font-weight: 600; }
+  tbody tr:nth-child(even) { background: rgba(0,0,0,.02); }
+  code {
+    background: var(--code);
+    padding: .1em .35em;
+    border-radius: 4px;
+    font: .9em ui-monospace, "SFMono-Regular", Consolas, monospace;
+  }
+  pre {
+    background: var(--code);
+    padding: .9rem 1rem;
+    border-radius: 8px;
+    overflow-x: auto;
+  }
+  pre code { background: none; padding: 0; }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 2rem 0; }
+  a { color: var(--accent); }
+  strong { font-weight: 650; }
+  @media print {
+    body { background: #fff; font-size: 11pt; padding: 0; }
+    figure { page-break-inside: avoid; }
+    figure img { box-shadow: none; }
+    h2 { page-break-after: avoid; }
+    table, pre { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<main>
+<h1>Martendo32 – User Manual</h1>
+<figure><img src="assets/Martendo32_Front.jpg" alt="Martendo32 Black Edition" width="244" height="340"><figcaption>Martendo32 Black Edition</figcaption></figure>
+<p>The Martendo32 is a handheld retro console. It plays games for classic consoles and home computers from a microSD card, shows them on its 2.8" IPS display or on a TV via mini-HDMI, and plays the sound through its speaker, headphones or Bluetooth headphones.</p>
+<hr>
+<h2>1. At a glance</h2>
+<table>
+<thead><tr><th>Part</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td>2.8" IPS display (320×240)</td><td>Game and menu display</td></tr>
+<tr><td>D-Pad, <strong>A</strong>, <strong>B</strong>, <strong>START</strong>, <strong>SELECT</strong></td><td>Controls</td></tr>
+<tr><td>Volume wheel (right side)</td><td>Analogue volume control</td></tr>
+<tr><td>Power slide switch</td><td>On / Off</td></tr>
+<tr><td><strong>RESET</strong> button</td><td>Restart (inside the housing)</td></tr>
+<tr><td><strong>BOOT</strong> button</td><td>Service/flash mode only (inside the housing)</td></tr>
+<tr><td>mini-HDMI socket</td><td>Video output to TV/monitor, video only (Black Edition)</td></tr>
+<tr><td>USB-C socket</td><td>Charging and firmware service port</td></tr>
+<tr><td>USB-A socket</td><td>Gamepads, keyboard, mouse, USB stick (Black Edition)</td></tr>
+<tr><td>3.5 mm / 2.5 mm headphone jack</td><td>Audio output, switches the speaker off</td></tr>
+<tr><td>microSD slot</td><td>Games, music, saves, settings</td></tr>
+<tr><td>Charge LED (red)</td><td>Lights while the battery is charging</td></tr>
+<tr><td>Charge LED (green)</td><td>Lights when the battery is full</td></tr>
+<tr><td>Bluetooth LED (green)</td><td>Bluetooth status of the audio link (Black Edition)</td></tr>
+<tr><td>Aspect switch</td><td>Changes the picture format of the HDMI output</td></tr>
+</tbody></table>
+<p>Optional accessories: two analogue thumbsticks and an HDMI breakout.</p>
+<p><strong>Note:</strong> The USB-A host port, Bluetooth audio and the mini-HDMI output are only available on the new <strong>Martendo32 Black Edition</strong>. The standard model does not have these three features.</p>
+<figure><img src="assets/Martendo32_Jacks.jpg" alt="Connections at a glance: headphone jack, USB-C (charging/service), USB-A (host), mini-HDMI (video)" width="454" height="319"><figcaption>Connections at a glance: headphone jack, USB-C (charging/service), USB-A (host), mini-HDMI (video)</figcaption></figure>
+<figure><img src="assets/Martendo32_Back.jpg" alt="Rear view: red button = HDMI aspect ratio, white buttons = L/R shoulder buttons (mouse buttons in the Amiga emulator)" width="260" height="340"><figcaption>Rear view: red button = HDMI aspect ratio, white buttons = L/R shoulder buttons (mouse buttons in the Amiga emulator)</figcaption></figure>
+<hr>
+<h2>2. First steps</h2>
+<h3>Charge the battery</h3>
+<ol><li>Connect a 5 V USB power supply to the <strong>USB-C</strong> socket.</li><li>The red LED shows that the battery is charging.</li><li>When the green LED lights up, the battery is full.</li></ol>
+<p>The battery charges even when the power switch is off. You can play while charging.</p>
+<h3>Insert the microSD card</h3>
+<p>The microSD card holds your games, music, save files and settings. Insert it into the slot until it clicks into place. Do not remove the card while a game is running – save your progress first.</p>
+<p>The card is recognised automatically. If the card is missing or unreadable, the launcher stays empty and shows no games.</p>
+<h3>Switch on</h3>
+<ol><li>Slide the power switch to <strong>ON</strong>.</li><li>The Martendo32 starts and shows the launcher after a few seconds.</li><li>To switch off, quit the running game and slide the switch back.</li></ol>
+<p>If the device does not react, slide the power switch <strong>OFF</strong> and back <strong>ON</strong>.</p>
+<hr>
+<h2>3. Controls</h2>
+<figure><img src="assets/Martendo32_Buttons.png" alt="Button labels on the Martendo32" width="644" height="527"><figcaption>Button labels on the Martendo32</figcaption></figure>
+<figure><img src="assets/Martendo32_Side.jpg" alt="Right side: microSD card socket, volume wheel and power slide switch" width="454" height="212"><figcaption>Right side: microSD card socket, volume wheel and power slide switch</figcaption></figure>
+<h3>In the launcher and in menus</h3>
+<table>
+<thead><tr><th>Button</th><th>Function</th></tr></thead>
+<tbody>
+<tr><td>D-Pad up/down</td><td>Move the selection</td></tr>
+<tr><td>D-Pad left/right</td><td>Previous / next page in a list, previous / next tab in the start screen</td></tr>
+<tr><td><strong>A</strong></td><td>Confirm, open</td></tr>
+<tr><td><strong>B</strong></td><td>Back, cancel</td></tr>
+<tr><td><strong>START</strong></td><td>Next tab</td></tr>
+<tr><td><strong>SELECT</strong></td><td>Previous tab</td></tr>
+<tr><td><strong>START + SELECT</strong></td><td><strong>MENU</strong> – opens <em>About</em> in the launcher</td></tr>
+<tr><td><strong>START + A</strong></td><td><strong>OPTION</strong> – opens <em>Options</em> in the launcher</td></tr>
+</tbody></table>
+<h3>In a game</h3>
+<p>Press <strong>START + SELECT</strong> (MENU) to open the in-game menu:</p>
+<table>
+<thead><tr><th>Entry</th><th>Function</th></tr></thead>
+<tbody>
+<tr><td>Save &amp; Continue</td><td>Save to one of 4 slots, keep playing</td></tr>
+<tr><td>Save &amp; Quit</td><td>Save, then return to the launcher</td></tr>
+<tr><td>Load game</td><td>Load one of 4 slots</td></tr>
+<tr><td>Reset</td><td>Soft reset (emulated reset button) or hard reset</td></tr>
+<tr><td>Options</td><td>Display, sound and emulator settings</td></tr>
+<tr><td>About</td><td>Version and system information</td></tr>
+<tr><td>Quit</td><td>Return to the launcher without saving</td></tr>
+</tbody></table>
+<p>Some systems (for example SNES) have more buttons than the device. Extra buttons are reached with combinations such as <strong>B + MENU</strong>. The button layout can be changed under <em>Options → Controls</em> of the emulator.</p>
+<p>If a game hangs, hold <strong>MENU</strong> (START + SELECT) for a few seconds. After the message "App unresponsive…" appears, keep holding to quit the game.</p>
+<hr>
+<h2>4. The launcher</h2>
+<p>The start screen has one tab per system plus <strong>Favorites</strong> and <strong>Recently played</strong>. Use <strong>SELECT / START</strong> or left/right to switch tabs.</p>
+<p>Select a game with <strong>A</strong>:</p>
+<table>
+<thead><tr><th>Entry</th><th>Function</th></tr></thead>
+<tbody>
+<tr><td>Resume game</td><td>Continue from the last save state</td></tr>
+<tr><td>New game</td><td>Start from the beginning</td></tr>
+<tr><td>Add favorite / Del favorite</td><td>Add to or remove from <em>Favorites</em></td></tr>
+<tr><td>Delete save</td><td>Delete save states and the battery save of this game</td></tr>
+<tr><td>Properties</td><td>File size, checksum, delete file</td></tr>
+</tbody></table>
+<p><em>Recently played</em> remembers the last games automatically.</p>
+<h3>Options (START + A)</h3>
+<table>
+<thead><tr><th>Entry</th><th>Function</th></tr></thead>
+<tbody>
+<tr><td>Brightness</td><td>Screen brightness</td></tr>
+<tr><td>Bluetooth</td><td>Bluetooth audio (see section 6)</td></tr>
+<tr><td>Volume</td><td>Volume in steps</td></tr>
+<tr><td>Audio out</td><td>Select the audio output</td></tr>
+<tr><td>Font type / Theme</td><td>Look of the menus</td></tr>
+<tr><td>Show clock</td><td>Time in the status bar</td></tr>
+<tr><td>Timezone</td><td>Time zone for the clock</td></tr>
+<tr><td>Language</td><td>English, Français, Deutsch</td></tr>
+<tr><td>LED options</td><td>On-screen indicator settings</td></tr>
+<tr><td>Launcher options</td><td>Preview, scroll mode, start screen, hidden tabs, startup app</td></tr>
+</tbody></table>
+<h3>About (START + SELECT)</h3>
+<p>Shows version, build date, target and website. From here you can also reset the settings or open the debug menu.</p>
+<h3>Favorites and previews</h3>
+<p>Games in <em>Favorites</em> and <em>Recently played</em> show a preview image if one exists. Preview images are optional and are stored on the SD card (see section 7).</p>
+<hr>
+<h2>5. Games on the SD card</h2>
+<p>Games are stored <strong>one folder per system</strong>:</p>
+<pre><code>/sd/roms/nes/    Nintendo Entertainment System   .nes .fc .fds
+/sd/roms/snes/   Super Nintendo                   .smc .sfc
+/sd/roms/gb/     Game Boy                         .gb
+/sd/roms/gbc/    Game Boy Color                   .gbc
+/sd/roms/gba/    Game Boy Advance                 .gba
+/sd/roms/gw/     Game &amp; Watch                     .gw
+/sd/roms/sms/    Sega Master System               .sms .sg
+/sd/roms/gg/     Sega Game Gear                   .gg
+/sd/roms/md/     Sega Mega Drive / Genesis        .md .gen .bin
+/sd/roms/col/    ColecoVision                     .col .rom
+/sd/roms/pce/    PC Engine                        .pce
+/sd/roms/lnx/    Atari Lynx                       .lnx
+/sd/roms/a26/    Atari 2600                       .a26 .bin
+/sd/roms/ngp/    Neo Geo Pocket (Color)           .ngp .ngc
+/sd/roms/msx/    MSX                              .rom .mx1 .mx2 .dsk
+/sd/roms/c64/    Commodore 64                     .crt .prg .d64 .t64
+/sd/roms/amiga/  Commodore Amiga                  .adf .hdf .rp9
+/sd/roms/psx/    PlayStation                      .chd .bin
+/sd/roms/doom/   DOOM                             .wad
+/sd/roms/duke3d/ Duke Nukem 3D                    .grp
+/sd/roms/quake/  Quake                            .pak
+/sd/roms/quake2/ Quake II                         .pak
+/sd/roms/sm64/   Super Mario 64                   .z64
+/sd/roms/mk64/   Mario Kart 64                    .z64 .n64 .v64
+/sd/roms/celeste/ Celeste                         .p8
+/sd/roms/opentyrian/ OpenTyrian                   .cdt
+/sd/roms/cannonball/ OutRun                       .ball
+/sd/roms/openlara/ Tomb Raider                    .tr1
+/sd/roms/classicube/ ClassiCube                   .sh
+/sd/roms/gtavc/  GTA Vice City                    .bin .gta
+/sd/roms/apps/   Additional apps                  .bin .elf</code></pre>
+<p>ZIP archives are accepted for many systems. Games can be sorted into sub-folders inside a system folder.</p>
+<p>The folder names are fixed – if a folder is missing or named differently, the matching tab stays empty. The launcher shows the expected folder and file extensions when a tab is empty.</p>
+<p><strong>Important:</strong> Only use ROMs and images that you own legally.</p>
+<hr>
+<h2>6. Sound</h2>
+<h3>Speaker, headphones and volume</h3>
+<p>The built-in speaker is mono. The volume wheel on the side sets the volume; the <em>Volume</em> entry in the options menu does the same in steps.</p>
+<p>As soon as headphones are plugged into the jack, the speaker is muted. The socket is switched, so sound returns to the speaker when the headphones are removed.</p>
+<h3>Bluetooth headphones</h3>
+<p>The <strong>Martendo32 Black Edition</strong> can send the sound to Bluetooth headphones or a Bluetooth speaker (A2DP).</p>
+<ol><li>Put the headphones into pairing mode.</li><li>Open <em>Options → Bluetooth</em> (launcher or MP3 player).</li><li>Choose <em>Search devices</em> and select your headphones.</li><li>The status shows <em>Connected: …</em>.</li></ol>
+<p>The last device is reconnected automatically on the next start. Use <em>Disconnect</em> to end the connection, <em>Reconnect last</em> to connect again.</p>
+<p>The Bluetooth menu is available in the launcher and in the MP3 player. The green LED shows the state of the Bluetooth link. Volume, display and the speaker/headphone switch keep working as usual; the audio stream is simply sent to the Bluetooth device.</p>
+<hr>
+<h2>7. Music, pictures and more</h2>
+<h3>MP3 player</h3>
+<p>Copy your MP3 files to:</p>
+<pre><code>/sd/music/</code></pre>
+<p>Open the <strong>MP3 Player</strong> tab and pick a title. On the Black Edition you can also connect a USB stick with music – it is mounted automatically and its titles are added to the playlist; the file picker then starts on the USB stick.</p>
+<h3>Preview images (optional)</h3>
+<p>Preview images are PNG files in:</p>
+<pre><code>/sd/romart/&lt;system&gt;/&lt;game name&gt;.png</code></pre>
+<p>Example: <code>/sd/romart/snes/Super Mario World.png</code>. The system names match the folder names from section 5.</p>
+<h3>Save files and settings</h3>
+<table>
+<thead><tr><th>Content</th><th>Location</th></tr></thead>
+<tbody>
+<tr><td>Battery saves (SRAM)</td><td><code>/sd/retro-go/saves/</code></td></tr>
+<tr><td>Save states and previews</td><td><code>/sd/retro-go/saves/</code></td></tr>
+<tr><td>Settings</td><td><code>/sd/retro-go/config/</code></td></tr>
+<tr><td>Themes</td><td><code>/sd/retro-go/themes/</code></td></tr>
+<tr><td>Borders</td><td><code>/sd/retro-go/borders/</code></td></tr>
+<tr><td>Cache</td><td><code>/sd/retro-go/cache/</code></td></tr>
+</tbody></table>
+<p>Back up the whole SD card regularly. Saves live on the card, so a lost or damaged card also means lost progress.</p>
+<hr>
+<h2>8. TV output (mini-HDMI)</h2>
+<p>The mini-HDMI output is only available on the <strong>Martendo32 Black Edition</strong>. Connect it to a TV or monitor with a mini-HDMI cable.</p>
+<ul><li>The HDMI output carries <strong>video only</strong>. The sound continues to come from the speaker, the headphones or the Bluetooth device.</li><li>The aspect switch changes the picture format on the TV – typically between 4:3 and a stretched widescreen view.</li><li>The internal IPS display keeps working while HDMI is connected.</li></ul>
+<hr>
+<h2>9. USB accessories (USB-A)</h2>
+<p>The USB-A host port is only available on the <strong>Martendo32 Black Edition</strong>. It supplies 5 V to the connected device and accepts:</p>
+<ul><li>USB gamepads (also several at once via a USB hub)</li><li>USB keyboards and mice</li><li>USB sticks (for example for music)</li></ul>
+<p>Connect the accessory and switch the device on, or plug it in while the launcher is open. Devices are recognised automatically.</p>
+<hr>
+<h2>10. Display settings in a game</h2>
+<p>Under <em>Options</em> in the in-game menu you find:</p>
+<table>
+<thead><tr><th>Entry</th><th>Function</th></tr></thead>
+<tbody>
+<tr><td>Scaling</td><td>Off, Fit, Full, Zoom</td></tr>
+<tr><td>Factor</td><td>Fine adjustment in zoom mode</td></tr>
+<tr><td>Filter</td><td>Image filter (e.g. scanlines)</td></tr>
+<tr><td>Border</td><td>Decorative frame around the picture</td></tr>
+<tr><td>Speed</td><td>Emulation speed in 0.5× steps (slow motion / fast forward)</td></tr>
+<tr><td>Overclock</td><td>CPU clock – only change if a game stutters</td></tr>
+<tr><td>Emulator options</td><td>Settings of the running emulator (sound, controls, …)</td></tr>
+</tbody></table>
+<p>The launcher remembers these settings per game.</p>
+<hr>
+<h2>11. Battery and charging</h2>
+<ul><li>Built-in 1S lithium-ion battery, charged via USB-C with a standard 5 V USB power supply.</li><li>Charging current is about 600 mA. A weak charger charges slowly; a powerful charger does not charge faster.</li><li>Red LED = charging, green LED = full.</li><li>The battery level is shown in the status bar; when the battery gets low, a warning appears on screen. Save your game and charge the device.</li><li>Charging works with the power switch off. The device only runs when the switch is on.</li><li>Do not leave the device in direct sunlight or in a hot car. Do not open the battery compartment; the battery is not user-replaceable.</li></ul>
+<hr>
+<h2>12. Firmware</h2>
+<p>This model is delivered without online update: an update over Wi-Fi is not part of this version. Firmware updates are installed over the USB-C service port with a flashing tool, as described in the delivery documents. The BOOT button for flash mode is inside the housing; this requires opening the device.</p>
+<p>If an update file is provided on the SD card, it belongs in:</p>
+<pre><code>/sd/retro-go/updates/</code></pre>
+<hr>
+<h2>13. Recovery and troubleshooting</h2>
+<h3>Recovery mode</h3>
+<p>Hold <strong>SELECT</strong> while switching the device on. The recovery menu offers:</p>
+<table>
+<thead><tr><th>Entry</th><th>Function</th></tr></thead>
+<tbody>
+<tr><td>Reset all settings</td><td>Deletes settings and cache, keeps games and saves</td></tr>
+<tr><td>Reboot to factory</td><td>Restarts into the factory application</td></tr>
+<tr><td>Reboot to launcher</td><td>Restarts normally</td></tr>
+</tbody></table>
+<h3>Problems and solutions</h3>
+<table>
+<thead><tr><th>Problem</th><th>Solution</th></tr></thead>
+<tbody>
+<tr><td>Device does not switch on</td><td>Charge the battery, check the power switch (RESET is only inside the housing)</td></tr>
+<tr><td>No games in a tab</td><td>Check folder name and file extension (section 5)</td></tr>
+<tr><td>SD card not recognised</td><td>Re-insert the card, check it on a PC, use FAT32</td></tr>
+<tr><td>Game hangs</td><td>Hold MENU (START + SELECT) until the game quits</td></tr>
+<tr><td>Game runs slowly</td><td>Lower the scaling, enable frameskip via speed, or use a different core setting</td></tr>
+<tr><td>No sound</td><td>Check volume wheel, <em>Audio out</em> and the headphone jack</td></tr>
+<tr><td>No Bluetooth connection</td><td>Put headphones into pairing mode, search again</td></tr>
+<tr><td>No HDMI picture</td><td>Check the cable, switch the TV to the right input, try the aspect switch</td></tr>
+</tbody></table>
+<hr>
+<h2>14. Technical data</h2>
+<table>
+<thead><tr><th>Item</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Display</td><td>2.8" IPS, 320×240</td></tr>
+<tr><td>Storage</td><td>microSD card</td></tr>
+<tr><td>Video output</td><td>mini-HDMI, video only (Black Edition)</td></tr>
+<tr><td>Audio</td><td>Mono speaker (2.5 W), stereo headphone jack, Bluetooth A2DP (Black Edition)</td></tr>
+<tr><td>Controls</td><td>D-Pad, A, B, START, SELECT, volume wheel; optional analogue thumbsticks</td></tr>
+<tr><td>Ports</td><td>USB-C (charging/service), headphone jack, microSD; USB-A (host) and mini-HDMI on Black Edition</td></tr>
+<tr><td>Battery</td><td>1S lithium-ion, charged via USB-C</td></tr>
+<tr><td>Extras</td><td>HDMI aspect switch; RESET and BOOT buttons inside the housing</td></tr>
+</tbody></table>
+<hr>
+<h2>15. Note</h2>
+<p>Retro-Go is an open-source firmware project. Only use ROMs, BIOS files and images that you are legally allowed to use. The manufacturer is not responsible for damage caused by unsupported power supplies, modified firmware or improper handling.</p>
+</main>
+</body>
+</html>
