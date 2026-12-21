@@ -713,9 +713,27 @@ void display_write(uint32_t reg, uint16_t v, int at)
 /* The display's registers, for logs */
 void amiga_display_regs(char *buf, size_t len)
 {
-    snprintf(buf, len, "BPLCON0-4 %04x %04x %04x %04x %04x FMODE %04x DDF %02x-%02x DIW %04x-%04x/%04x MOD %d %d COLOR0 %06lx",
+    int nz = 0;
+    for (int i = 0; i < s.ncolors; i++) {
+        if (s.color[i] != 0) {
+            nz++;
+        }
+    }
+    snprintf(buf, len, "BPLCON0-4 %04x %04x %04x %04x %04x FMODE %04x DDF %02x-%02x DIW %04x-%04x/%04x MOD %d %d COLOR0 %06lx "
+             "PT %06lx %06lx %06lx %06lx %06lx %06lx COPLC %06lx/%06lx PC %06lx st %d VWIN %d FETCHED %d NZCOL %d COL %06lx %06lx %06lx %06lx %06lx %06lx %06lx %06lx",
              s.bplcon0, s.bplcon1, s.bplcon2, s.bplcon3, s.bplcon4, s.fmode, s.ddfstrt, s.ddfstop, s.diwstrt,
-             s.diwstop, s.diwhigh_set ? s.diwhigh : 0, s.mod[0], s.mod[1], (unsigned long)s.color[0]);
+             s.diwstop, s.diwhigh_set ? s.diwhigh : 0, s.mod[0], s.mod[1], (unsigned long)s.color[0],
+             (unsigned long)s.pt[0], (unsigned long)s.pt[1], (unsigned long)s.pt[2], (unsigned long)s.pt[3],
+             (unsigned long)s.pt[4], (unsigned long)s.pt[5], (unsigned long)cop.lc[0], (unsigned long)cop.lc[1], (unsigned long)cop.pc,
+             (int)cop.state, (int)s.vwin, (int)s.fetched, nz,
+             (unsigned long)s.color[0], (unsigned long)s.color[1], (unsigned long)s.color[2], (unsigned long)s.color[3],
+             (unsigned long)s.color[4], (unsigned long)s.color[5], (unsigned long)s.color[6], (unsigned long)s.color[7]);
+    size_t off = strlen(buf);
+    for (int i = 8; i < s.ncolors && off < len - 16; i++) {
+        if (s.color[i] != 0) {
+            off += (size_t)snprintf(buf + off, len - off, " C%d=%06lx", i, (unsigned long)s.color[i]);
+        }
+    }
 }
 
 /* ---- Collisions (CLXDAT) ----

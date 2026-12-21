@@ -78,6 +78,11 @@ void m68k_host_halted(void)
     AMI_LOGW("CPU halted (double bus fault): PC $%06lx, SR $%04x, SSP $%06lx",
              (unsigned long)(m68k_get_reg(NULL, M68K_REG_PPC) & 0xFFFFFF),
              m68k_get_reg(NULL, M68K_REG_SR), (unsigned long)m68k_get_reg(NULL, M68K_REG_ISP));
+    /* a double bus fault is a bus error while taking one: report it
+     * as vector 2 so the exception log sees it too */
+    if (amiga_exception_hook) {
+        amiga_exception_hook(2);
+    }
 }
 
 static int int_ack(int level)

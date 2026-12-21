@@ -8,9 +8,9 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 void amiga_joystick2(uint8_t bits);
 void amiga_port1_joystick(bool enabled);
-#include <stdint.h>
 
 typedef enum {
     AMIGA_A500,

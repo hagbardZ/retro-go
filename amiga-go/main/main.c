@@ -498,6 +498,29 @@ static bool save_state_handler(const char *filename)
     return false;
 }
 
+/* Log true exceptions (not interrupts, trace only a few times) to the
+ * serial console: the Guru Meditation screen is Kickstart's alert after
+ * one, and its vector + PC is what a bug report needs. Bus/address/
+ * illegal errors (2/3/4, and the double-bus-fault halt reported as 2)
+ * are the ones that guru, so they get a generous cap (200); the caps
+ * only stop a looping fault from flooding the console */
+static void exception_log(unsigned int vector)
+{
+    static uint16_t seen[16];
+    static const uint16_t limit[16] = {
+        0, 0, 200, 200, 200, 50, 50, 50, 50, 5, 50, 50, 50, 50, 50, 50
+    };
+
+    if (vector == 0 || vector >= 16)
+        return;
+    if (seen[vector]++ >= limit[vector])
+        return;
+    amiga_status_t st;
+    amiga_get_status(&st);
+    RG_LOGW("exception %u PC %06lx SR %04x frame %lu", vector,
+            (unsigned long)st.pc & 0xFFFFFF, st.sr, (unsigned long)st.frames);
+}
+
 static bool reset_handler(bool hard)
 {
     if (!initialized)
@@ -878,6 +901,7 @@ void app_main(void)
 
     app = rg_system_init(&system_config);
     app->frameskip = 0;
+    amiga_exception_hook = exception_log;
 
 #if defined(RG_INPUT_USB_GAMEPAD)
     rg_usb_hid_set_keyboard_gamepad(false);

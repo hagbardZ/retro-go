@@ -444,7 +444,7 @@ int main(int argc, char **argv)
                    (unsigned long)st.frames, (unsigned long)st.pc, st.sr, st.intena, st.intreq,
                    st.dmacon, st.halted ? " HALTED" : "");
             if (getenv("AMI_LOGREGS")) {
-                char regs[200];
+                char regs[1024];
                 amiga_display_regs(regs, sizeof(regs));
                 printf("   %s\n", regs);
             }
