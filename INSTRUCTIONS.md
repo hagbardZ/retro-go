@@ -13,7 +13,7 @@ or firmware updates.
 - [6. Commodore Amiga (amiga-go)](#6-commodore-amiga-amiga-go)
 - [7. MSX (fmsx)](#7-msx-fmsx)
 - [8. PlayStation (pcsx_rearmed)](#8-playstation-pcsx_rearmed)
-- [9. 3D games: Quake, Quake II, Duke Nukem 3D, Tomb Raider, Minecraft (ClassiCube)](#9-3d-games)
+- [9. 3D games: Quake, Quake II, Duke Nukem 3D, Tomb Raider, Minecraft (ClassiCube), ThumbyCraft](#9-3d-games)
 - [10. Nintendo 64: Super Mario 64 & Mario Kart 64](#10-nintendo-64)
 - [11. Racing & action: Carmageddon, GTA Vice City, OutRun, Celeste, OpenTyrian](#11-racing-action-games)
 - [12. DOOM](#12-doom-prboom-go)
@@ -275,6 +275,42 @@ Normal mode (START acts as modifier for look/strafe):
 Hold START as modifier: START+D-pad up/down look up/down; START+D-pad left/right
 strafe; START+A cycle hotbar slot; START+B cycle camera perspective (first/third
 person). In menus: D-pad navigate, **A** confirm, **B** back/close.
+
+### ThumbyCraft
+
+Minecraft-style voxel survival/creative game with a real-time 3D raycaster:
+procedural worlds in 8 biomes, mining, building, crafting, furnaces, chests,
+mobs, a day/night cycle, redstone contraptions (TNT, pistons, doors, ladders,
+levers, pressure pads) and a built-in synthesized soundtrack.
+Self-contained — no ROMs or asset files needed. To make it appear in the
+launcher, create an (empty) `ThumbyCraft.sh` in `/sd/roms/thumbycraft/` on the
+SD card. On the title screen pick **New World** or one of the 4 save slots
+with the D-pad and press **A**. Worlds and settings are stored automatically
+under `/sd/retro-go/saves/thumbycraft/`.
+
+| Button | Action |
+| --- | --- |
+| D-pad | Look / move (depends on the control scheme) |
+| **A** | Action / confirm (mine, attack, interact; jump in some schemes) |
+| **B** | Secondary action / back |
+| **SELECT** or **L** | Left shoulder |
+| **START** or **R** | Right shoulder |
+| MENU (tap) | Open/close the in-game menu (Inventory, Craft, Controls, Save/Load, Options) |
+| Hold MENU + **SELECT**/**START** | Cycle hotbar slot |
+| Hold MENU + **A** | Toggle fly mode (Creative mode only) |
+| OPTION | Retro-Go system menu |
+
+Six control schemes (switch anytime under *Menu → Controls*; the choice is
+saved automatically): **Classic** (shoulders walk, D-pad look), **Classic
+flip** (shoulders swapped), **Walk + strafe** and **Walk + turn** (D-pad
+moves, hold a shoulder to look), **Console + turn** and **Console + strafe**
+(**B** looks, **A** jumps, shoulders place/break blocks).
+
+Saving works through the in-game menu only (*Save world* / *Load world*, 4
+slots — Retro-Go save states are not used); auto-save (Off / 60s / Idle /
+Event) can be configured there. Settings (control scheme, Invert Y, FPS
+readout, render toggles, music, volume, auto-save) persist when the menu
+closes.
 
 ## 10. Nintendo 64
 

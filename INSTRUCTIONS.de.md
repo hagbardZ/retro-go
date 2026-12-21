@@ -13,7 +13,7 @@ bewusst **keine** Installation oder Firmware-Updates.
 - [6. Commodore Amiga (amiga-go)](#6-commodore-amiga-amiga-go)
 - [7. MSX (fmsx)](#7-msx-fmsx)
 - [8. PlayStation (pcsx_rearmed)](#8-playstation-pcsx_rearmed)
-- [9. 3D-Spiele: Quake, Quake II, Duke Nukem 3D, Tomb Raider, Minecraft (ClassiCube)](#9-3d-spiele)
+- [9. 3D-Spiele: Quake, Quake II, Duke Nukem 3D, Tomb Raider, Minecraft (ClassiCube), ThumbyCraft](#9-3d-spiele)
 - [10. Nintendo 64: Super Mario 64 & Mario Kart 64](#10-nintendo-64)
 - [11. Rennen & Action: Carmageddon, GTA Vice City, OutRun, Celeste, OpenTyrian](#11-renn--actionspiele)
 - [12. DOOM](#12-doom-prboom-go)
@@ -285,6 +285,43 @@ START als Modifikator halten: START+Steuerkreuz hoch/runter rauf/runterschauen;
 START+Steuerkreuz links/rechts seitwärts laufen; START+A Hotbar-Slot wechseln;
 START+B Kameraperspektive wechseln (Ego-/Drittperson). In Menüs: Steuerkreuz
 navigiert, **A** bestätigt, **B** geht zurück/schließt.
+
+### ThumbyCraft
+
+Minecraft-artiges Voxel-Spiel (Überleben & Kreativ) mit Echtzeit-3D-Raycaster:
+prozedurale Welten in 8 Biomen, Abbauen, Bauen, Handwerk, Öfen, Kisten,
+Monster, Tag/Nacht-Zyklus, Redstone-Mechaniken (TNT, Kolben, Türen, Leitern,
+Hebel, Druckplatten) und eingebaute synthetisierte Musik.
+Eigenständig — keine ROMs oder Asset-Dateien nötig. Damit es im Launcher
+erscheint, lege eine (leere) `ThumbyCraft.sh` in `/sd/roms/thumbycraft/` auf
+der SD-Karte an. Wähle am Titelbildschirm mit dem Steuerkreuz **Neue Welt**
+oder einen der 4 Speicherplätze und drücke **A**. Welten und Einstellungen
+werden automatisch unter `/sd/retro-go/saves/thumbycraft/` gespeichert.
+
+| Taste | Aktion |
+| --- | --- |
+| Steuerkreuz | Schauen / Laufen (je nach Steuerungsschema) |
+| **A** | Aktion / Bestätigen (abbauen, angreifen, interagieren; in manchen Schemata Springen) |
+| **B** | Sekundäraktion / Zurück |
+| **SELECT** oder **L** | Linke Schulter |
+| **START** oder **R** | Rechte Schulter |
+| MENÜ (tippen) | Eigenes Spielmenü öffnen/schließen (Inventar, Handwerk, Steuerung, Speichern/Laden, Optionen) |
+| MENÜ + **SELECT**/**START** halten | Hotbar-Slot wechseln |
+| MENÜ + **A** halten | Flugmodus umschalten (nur Kreativmodus) |
+| OPTION | Retro-Go-Systemmenü |
+
+Sechs Steuerungsschemata (jederzeit unter *Menü → Steuerung* umschaltbar,
+Auswahl wird gespeichert): **Classic** (Schultern laufen, Steuerkreuz schaut),
+**Classic flip** (Schultern vertauscht), **Walk + strafe** und **Walk + turn**
+(Steuerkreuz bewegt, Schulter halten zum Schauen), **Console + turn** und
+**Console + strafe** (**B** schaut, **A** springt, Schultern setzen/abbrechen
+Blöcke).
+
+Speichern erfolgt nur über das Spielmenü (*Welt speichern* / *Welt laden*,
+4 Plätze — Retro-Go-Speicherstände werden nicht verwendet); Autospeichern
+(Aus / 60 s / Leerlauf / Ereignis) ist dort einstellbar. Einstellungen
+(Steuerungsschema, Y invertieren, FPS-Anzeige, Render-Optionen, Musik,
+Lautstärke und Autospeichern) bleiben beim Schließen des Menüs gespeichert.
 
 ## 10. Nintendo 64
 

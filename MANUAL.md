@@ -193,6 +193,7 @@ Games are stored **one folder per system**:
 /sd/roms/cannonball/ OutRun                       .ball
 /sd/roms/openlara/ Tomb Raider                    .tr1
 /sd/roms/classicube/ ClassiCube                   .sh
+/sd/roms/thumbycraft/ ThumbyCraft                 .sh
 /sd/roms/gtavc/  GTA Vice City                    .bin .gta
 /sd/roms/apps/   Additional apps                  .bin .elf
 ```
