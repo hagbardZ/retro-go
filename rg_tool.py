@@ -47,6 +47,7 @@ PROJECT_APPS = {
   'quake2-go':    [0, 16, 1179648],
   'gtavc-go':     [0, 16, 851968],
   'carma-go':     [0, 16, 1572864],
+  'thumbycraft':  [0, 16, 851968],
 }
 # PROJECT_APPS = {}
 # for t in glob.glob("*/CMakeLists.txt"):

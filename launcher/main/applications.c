@@ -732,6 +732,7 @@ void applications_init(void)
     application("Quake 2", "quake2", "pak", "quake2-go", 0);
     application("GTA Vice City", "gtavc", "bin gta", "gtavc-go", 0);
     application("Carmageddon", "carmgeddon", "bat car", "carma-go", 0);
+    application("Thumby Craft", "thumbycraft", "sh", "thumbycraft", 0);
     
     if (rg_system_get_stats().freeMemory > 0x100000)
         crc_cache_init();
