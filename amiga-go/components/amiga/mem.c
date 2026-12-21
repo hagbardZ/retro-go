@@ -124,14 +124,21 @@ static inline void bus_cycle(uint32_t a)
         s_bus_cycle = 0;                    /* (Musashi took an instruction's cycles: the next one) */
     }
     s_last_wait = 0;
-    if (s_contended[(a >> 16) & 0xFF] && ami.cpu_running) {
+    uint8_t cont = s_contended[(a >> 16) & 0xFF];
+    /* fast path: a chip-bus access with no taken slot pending and no
+     * blitter running cannot wait (slot_wait would return 0); only the
+     * cycle bookkeeping above/below is needed. s_any_taken and
+     * blit.busy change only between CPU slices (events) or not at all
+     * mid-slice except a BLTSIZE write, which the per-access check
+     * here still sees. E-clock pages always take the slow path. */
+    if (cont && ami.cpu_running && !(cont == ON_CHIP_BUS && !s_any_taken && !blit.busy)) {
         /* (ami_now() for the 68000: no shift, no remainder) */
         int at = ami.cycle + m68ki_initial_cycles - m68ki_remaining_cycles + 4 * s_bus_cycle;
         s_last_at = at;
         /* (an E clock access begins a bus cycle sooner: the 68000 fetched
          * the opcode during the instruction before; the slots keep their
          * tuning) */
-        s_last_wait = s_contended[(a >> 16) & 0xFF] == ON_E_CLOCK ? ami_e_wait(at - 4) : slot_wait(at);
+        s_last_wait = cont == ON_E_CLOCK ? ami_e_wait(at - 4) : slot_wait(at);
         m68ki_remaining_cycles -= s_last_wait;
     }
     s_bus_cycle++;

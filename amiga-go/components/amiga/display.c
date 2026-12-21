@@ -535,11 +535,26 @@ AMI_HOT void display_fetch(void)
     uint32_t mask = ami.chip_mask & ~1u;
     for (int p = 0; p < planes; p++) {
         uint32_t ptr = s.pt[p] & align;
-        for (int w = 0; w < words; w++) {
-            uint16_t v = *(const uint16_t *)(chip + (ptr & mask));
-            ptr += 2;
-            key = (key ^ v) * 0x01000193u;
-            *d++ = v;
+        uint32_t base = ptr & mask;
+        if (base + 2u * (uint32_t)words <= ami.chip_size) {
+            /* one memcpy per plane; hash two words at a time */
+            memcpy(d, chip + base, 2u * (uint32_t)words);
+            int w2 = words / 2;
+            for (int w = 0; w < w2; w++) {
+                key = (key ^ ((uint32_t)d[2 * w] | (uint32_t)d[2 * w + 1] << 16)) * 0x01000193u;
+            }
+            if (words & 1) {
+                key = (key ^ d[words - 1]) * 0x01000193u;
+            }
+            d += words;
+            ptr += 2u * (uint32_t)words;
+        } else {
+            for (int w = 0; w < words; w++) {
+                uint16_t v = *(const uint16_t *)(chip + (ptr & mask));
+                ptr += 2;
+                key = (key ^ v) * 0x01000193u;
+                *d++ = v;
+            }
         }
         s.pt[p] = ptr + s.mod[p & 1];
     }

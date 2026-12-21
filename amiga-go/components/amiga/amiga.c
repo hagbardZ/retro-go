@@ -320,22 +320,21 @@ static inline int min_int(int a, int b)
 #define VERTB_DELAY     40
 static int s_vertb_at = NEVER;
 
-static int next_event(void)
-{
-    int t = min_int(display_fetch_at(), copper_next());
-    t = min_int(t, s_vertb_at);
-    if (blit.busy) {
-        t = min_int(t, blit.end);
-    }
-    t = min_int(t, cia[0].next);
-    return min_int(t, cia[1].next);
-}
-
 static void run_line(void)
 {
     int line_end = ami.line_start + 2 * ami_line_cck(ami.line);
     for (;;) {
-        int next = next_event();
+        /* the events, fetched once per pass (the comparisons below
+         * reuse them instead of calling again) */
+        int fetch_at = display_fetch_at();
+        int cop_next = copper_next();
+        int next = min_int(fetch_at, cop_next);
+        next = min_int(next, s_vertb_at);
+        if (blit.busy) {
+            next = min_int(next, blit.end);
+        }
+        next = min_int(next, cia[0].next);
+        next = min_int(next, cia[1].next);
         if (next >= line_end) {
             if (ami.cycle >= line_end) {
                 break;
@@ -352,11 +351,10 @@ static void run_line(void)
         if (next == s_vertb_at) {
             s_vertb_at = NEVER;
             ami_update_irq();           /* (the request as the CPU left it) */
-        } else if (next == display_fetch_at()) {
+        } else if (next == fetch_at) {
             display_fetch();
-        } else if (next == copper_next()) {
-            int fetch = display_fetch_at();
-            copper_run(ami.cycle, min_int(line_end, fetch));
+        } else if (next == cop_next) {
+            copper_run(ami.cycle, min_int(line_end, fetch_at));
         } else if (blit.busy && next == blit.end) {
             blitter_finish();
         } else if (next == cia[0].next) {

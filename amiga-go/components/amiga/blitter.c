@@ -77,8 +77,75 @@ static inline uint16_t minterm(uint8_t lf, uint16_t a, uint16_t b, uint16_t c)
     }
 }
 
+/* lf == 0 blits write a constant 0 to D (screen clears: 98% of all
+ * blitter words in Speedball 2): the A/B/C reads cannot affect the
+ * output, so zero each row with one memset and advance the pointers
+ * and dat registers arithmetically. Only when the channels' ranges
+ * are disjoint (the general loop's interleaved reads would otherwise
+ * see already-zeroed source words) and no row wraps chip RAM.
+ * Returns false when the general loop must run. */
+static bool blit_zero_fast(void)
+{
+    uint16_t con0 = blit.con0, con1 = blit.con1;
+    if ((con0 & 0xFF) != 0 || (con1 & (DESC | IFE | EFE)) || blit.width == 0 || blit.height == 0) {
+        return false;
+    }
+    uint32_t w = blit.width, h = blit.height;
+    uint32_t span[4], start[4];
+    bool use[4] = { (con0 & USEA) != 0, (con0 & USEB) != 0, (con0 & USEC) != 0, (con0 & USED) != 0 };
+    uint32_t mask = ami.chip_mask;
+    for (int i = 0; i < 4; i++) {
+        if (!use[i]) {
+            continue;
+        }
+        int32_t stride = 2 * (int32_t)w + blit.mod[i];
+        if (stride < 0) {
+            return false;               /* rows would retrace: general loop */
+        }
+        start[i] = blit.pt[i] & mask;
+        span[i] = (h - 1) * (uint32_t)stride + 2 * w;
+        if (start[i] + span[i] > ami.chip_size) {
+            return false;               /* wraps chip RAM */
+        }
+    }
+    if (use[D]) {
+        for (int i = 0; i < 3; i++) {
+            if (use[i] && start[i] < start[D] + span[D] && start[D] < start[i] + span[i]) {
+                return false;           /* source overlaps destination */
+            }
+        }
+    }
+    /* the dat registers end holding each channel's last read word */
+    if (use[A]) {
+        blit.dat[A] = chip_read16(blit.pt[A] + (h - 1) * (2 * w + blit.mod[A]) + (w - 1) * 2);
+    }
+    if (use[B]) {
+        blit.dat[B] = chip_read16(blit.pt[B] + (h - 1) * (2 * w + blit.mod[B]) + (w - 1) * 2);
+    }
+    if (use[C]) {
+        blit.dat[C] = chip_read16(blit.pt[C] + (h - 1) * (2 * w + blit.mod[C]) + (w - 1) * 2);
+    }
+    if (use[D]) {
+        uint8_t *d = ami.chip + start[D];
+        uint32_t stride = 2 * w + blit.mod[D];
+        for (uint32_t y = 0; y < h; y++, d += stride) {
+            memset(d, 0, 2 * w);
+        }
+    }
+    for (int i = 0; i < 4; i++) {
+        if (use[i]) {
+            blit.pt[i] += h * (2 * w) + h * (uint32_t)blit.mod[i];
+        }
+    }
+    blit.zero = true;
+    return true;
+}
+
 static int blit_area(void)
 {
+    if (blit_zero_fast()) {
+        return (int)(blit.width * blit.height) * s_word_cck[(blit.con0 >> 8) & 0xF];
+    }
     uint16_t con0 = blit.con0, con1 = blit.con1;
     bool desc = con1 & DESC;
     int ash = con0 >> 12, bsh = con1 >> 12;
