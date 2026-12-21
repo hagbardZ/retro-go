@@ -21,4 +21,4 @@ idf_component_register(SRCS "amiga.c"
                        REQUIRES musashi)
 
 # Runs together with the CPU core in the emulation loop
-target_compile_options(${COMPONENT_LIB} PRIVATE -O2)
+target_compile_options(${COMPONENT_LIB} PRIVATE -O3)

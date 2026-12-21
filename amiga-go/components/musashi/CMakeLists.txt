@@ -10,5 +10,5 @@ idf_component_register(SRCS "musashi/m68kcpu.c"
 target_compile_options(${COMPONENT_LIB} PRIVATE -w)
 
 # The interpreter dominates emulator CPU time: always optimise it,
-# even in -Og debug builds
-target_compile_options(${COMPONENT_LIB} PRIVATE -O2)
+# even in -Og debug builds (-O3 measured ~20% faster than -O2/host)
+target_compile_options(${COMPONENT_LIB} PRIVATE -O3)

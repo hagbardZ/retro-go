@@ -2,10 +2,12 @@ menu "68000 core (Musashi)"
 
     choice M68K_CPU
         prompt "CPU"
-        default M68K_68000
+        default M68K_RUNTIME
         help
             The machine's CPU, fixed at compile time (or chosen at run
-            time, a little slower). The project's sdkconfig.defaults sets it.
+            time, a little slower). The Amiga needs the run-time choice
+            (A500/A1200 in one firmware); other machines set their fixed
+            CPU in their project's sdkconfig.
 
         config M68K_68000
             bool "68000 (Atari ST, compact Macintosh)"
@@ -19,7 +21,7 @@ menu "68000 core (Musashi)"
 
     config M68K_NO_BUS_ERRORS
         bool "The machine never raises bus errors"
-        default n
+        default y
         help
             Leaves Musashi's bus errors out: the 68010 and up no longer copy
             their 16 registers before every instruction (to restart it after
@@ -28,7 +30,7 @@ menu "68000 core (Musashi)"
 
     config M68K_PROGRAM_READS
         bool "Instruction words read through their own callbacks"
-        default n
+        default y
         help
             Musashi's M68K_SEPARATE_READS: opcodes and extension words come
             through m68k_read_immediate_16/32(), PC-relative operands through
