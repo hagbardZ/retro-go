@@ -274,21 +274,21 @@ uint16_t input_joy1dat(void)
     return joy_dat(s_in.joy);
 }
 
-/* CIA-A PRA bits 7 (port 1 fire or the left mouse button) and 6
- * (port 2 fire), active low
+/* CIA-A PRA bits 7 (port 2 fire) and 6 (port 1 fire or the left mouse
+ * button), active low
  */
 uint8_t input_fire(void)
 {
     uint8_t v = 0xC0;
     if (s_in.joy2_on_port1) {
         if (s_in.joy2 & AMIGA_JOY_FIRE) {
-            v &= ~0x80;
+            v &= ~0x40;
         }
     } else if (s_in.buttons & 1) {
-        v &= ~0x80;
+        v &= ~0x40;
     }
     if (s_in.joy & AMIGA_JOY_FIRE) {
-        v &= ~0x40;
+        v &= ~0x80;
     }
     return v;
 }
