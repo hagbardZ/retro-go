@@ -334,7 +334,12 @@ void blitter_finish(void)
 
 bool blitter_busy(int at)
 {
-    return blit.pending || (blit.busy && at < blit.end);
+    /* a programmed-but-not-started blit (DMA was off when BLTSIZE was
+     * written) is not busy: on hardware BBUSY reads 0 until the blit
+     * actually runs, and starter code waits on exactly that bit --
+     * reporting busy for a pending blit deadlocks it forever when DMA
+     * stays off (Speedball 2's boot wait, black screen) */
+    return blit.busy && at < blit.end;
 }
 
 static uint32_t set_hi(uint32_t pt, uint16_t v)

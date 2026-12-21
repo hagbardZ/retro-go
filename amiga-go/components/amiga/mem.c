@@ -230,7 +230,11 @@ static void cia_write8(uint32_t a, uint8_t v)
 /* (slow RAM's banks never get here) */
 static inline bool is_custom(uint32_t a)
 {
-    return (a >= 0xDFF000 && a < 0xE00000) || (a >= 0xC00000 && a < 0xD80000);
+    /* Gary's decode ignores A12: the registers repeat in the 4K block
+     * below $DFF000 too (Grand Monster Slam's palette fade writes
+     * COLORn as -$80(A6,D1.w) with A6 at $DFF000, i.e. $DFEF80+D1,
+     * which sits on COLOR0's $180 slot only with A12 dropped) */
+    return (a >= 0xDFE000 && a < 0xE00000) || (a >= 0xC00000 && a < 0xD80000);
 }
 
 static inline bool is_cia(uint32_t a)

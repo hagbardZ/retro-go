@@ -38,7 +38,7 @@ menu "68000 core (Musashi)"
 
     config M68K_PREFETCH
         bool "The next instruction word fetched ahead"
-        default n
+        default y
         help
             Musashi's M68K_EMULATE_PREFETCH: each instruction word read also
             fetches the one after it, as the 68000's prefetch does, so an
