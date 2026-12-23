@@ -191,7 +191,27 @@ void custom_write(uint32_t reg, uint16_t v, int at, bool copper)
         display_clxcon(v);
         break;
     case 0x09A:                     /* INTENA */
-        ami.intena = set_clr(ami.intena, v, 0x7FFF);
+        {
+            uint16_t o = ami.intena;
+            ami.intena = set_clr(ami.intena, v, 0x7FFF);
+            /* Enabling a channel's interrupt while its DMA is off must
+             * not deliver the request latched while it was playing
+             * (music notes) before that: Paula raises the request at
+             * the DMA start that follows. IK+'s sample player enables
+             * AUD3's interrupt just before starting DMA and counts the
+             * interrupts (first at the start, then at the buffer end,
+             * where it stops the channel); a stale request spends the
+             * first count before the DMA has even started, and the
+             * real start interrupt then reads as the buffer end and
+             * stops the sample a line after it starts. */
+            for (int c = 0; c < 4; c++) {
+                uint16_t bit = (uint16_t)(INT_AUD0 << c);
+                if ((ami.intena & bit) && !(o & bit) &&
+                    !((ami.dmacon & DMA_EN) && (ami.dmacon & (1u << c)))) {
+                    ami.intreq &= (uint16_t)~bit;
+                }
+            }
+        }
         ami_update_irq();
         break;
     case 0x09C:                     /* INTREQ: the CIAs' (and Gayle's) lines stay asserted */
