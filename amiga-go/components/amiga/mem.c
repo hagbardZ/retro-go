@@ -56,6 +56,8 @@ static uint8_t s_contended[256];            /* the 68000's banks that wait: */
 #define ON_CHIP_BUS     1                   /* on the chip bus (DMA's slots) */
 #define ON_E_CLOCK      2                   /* the CIAs (the E clock) */
 static int s_bus_cycle;                     /* this instruction's bus cycles so far */
+static uint16_t s_fetched;                  /* last fetched word, not yet on ami.bus (below) */
+static bool s_fetched_valid;
 static int s_after = -1;                    /* Musashi's remaining cycles after the last access */
 static int s_last_at, s_last_wait;          /* the last access: when it began, its wait */
 #define BLIT_WAIT       6                   /* a blit leaves the 68000 one slot in four (BLTPRI off) */
@@ -169,6 +171,7 @@ static inline void wr16(uint8_t *p, uint32_t off, uint16_t v)
 
 void mem_update_map(void)
 {
+    s_fetched_valid = false;
     memset(s_rmap, 0, sizeof(s_rmap));
     memset(s_wmap, 0, sizeof(s_wmap));
     memset(s_wait, 0, sizeof(s_wait));
@@ -473,7 +476,29 @@ static inline uint16_t program16(uint32_t a)
 unsigned int AMI_HOT m68k_read_immediate_16(unsigned int a)
 {
     if (!ami.cpu_shift) {
+#if M68K_EMULATE_PREFETCH
+        /* Musashi fetches each word one ahead of its use: this read fills
+         * its prefetch word, the previous fetch was the one just consumed.
+         * The bus word a floating register reads must be the consumed one,
+         * not the prefetched next word (Giana Sisters' loader polls bit 5
+         * of the bus at a BPLCON3 mirror: the btst.b extension word $0F01
+         * passes, the prefetched bne opcode $66F8 does not and the poll
+         * never ends). Commit the previous fetch only, keep this one
+         * pending; the bus waits above still count the fetch cycle. */
+        const uint8_t *p = s_rmap[a >> 16];
+        bus_cycle(a);
+        uint16_t w = p ? rd16(p, a & 0xFFFF) : (uint16_t)slow_read16(a);
+        if (p && s_contended[a >> 16] == ON_CHIP_BUS) {
+            if (s_fetched_valid) {
+                ami.bus = s_fetched;
+            }
+            s_fetched = w;
+            s_fetched_valid = true;
+        }
+        return w;
+#else
         return m68k_read_memory_16(a);
+#endif
     }
     ic_word(a);
     return program16(a);
