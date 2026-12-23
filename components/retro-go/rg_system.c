@@ -258,6 +258,7 @@ static void system_monitor_task(void *arg)
 {
     int64_t nextLoopTime = 0;
     time_t prevTime = time(NULL);
+    int log_cycle = 0;
 
     rg_task_delay(2000);
 
@@ -273,18 +274,22 @@ static void system_monitor_task(void *arg)
         update_indicators(false);
 
         // Try to avoid complex conversions that could allocate, prefer rounding/ceiling if necessary.
-        rg_system_log(RG_LOG_DEBUG, NULL, "STACK:%d, HEAP:%d+%d (%d+%d), BUSY:%d%%, FPS:%d (S:%d R:%d+%d), BATT:%d",
-            statistics.freeStack[0],
-            statistics.freeMemoryInt / 1024,
-            statistics.freeMemoryExt / 1024,
-            statistics.freeBlockInt / 1024,
-            statistics.freeBlockExt / 1024,
-            (int)roundf(statistics.busyPercent),
-            (int)roundf(statistics.totalFPS),
-            (int)roundf(statistics.skippedFPS),
-            (int)roundf(statistics.partialFPS),
-            (int)roundf(statistics.fullFPS),
-            (int)roundf((battery.volts * 1000) ?: battery.level));
+        // Logged every 10th second to keep the serial console readable.
+        if ((log_cycle++ % 10) == 0)
+        {
+            rg_system_log(RG_LOG_DEBUG, NULL, "STACK:%d, HEAP:%d+%d (%d+%d), BUSY:%d%%, FPS:%d (S:%d R:%d+%d), BATT:%d",
+                statistics.freeStack[0],
+                statistics.freeMemoryInt / 1024,
+                statistics.freeMemoryExt / 1024,
+                statistics.freeBlockInt / 1024,
+                statistics.freeBlockExt / 1024,
+                (int)roundf(statistics.busyPercent),
+                (int)roundf(statistics.totalFPS),
+                (int)roundf(statistics.skippedFPS),
+                (int)roundf(statistics.partialFPS),
+                (int)roundf(statistics.fullFPS),
+                (int)roundf((battery.volts * 1000) ?: battery.level));
+        }
 
         for (size_t i = 0; i < RG_COUNT(tasks); ++i)
         {

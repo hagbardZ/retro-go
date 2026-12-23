@@ -1550,7 +1550,10 @@ static rg_gui_event_t volume_update_cb(rg_gui_option_t *option, rg_gui_event_t e
     level -= (level % 5);
 
     if (level != prev_level)
+    {
         rg_audio_set_volume(level);
+        RG_LOGI("Volume set to %d%%", level);
+    }
 
     sprintf(option->value, "%d%%", rg_audio_get_volume());
 

@@ -434,6 +434,9 @@ static void input_task(void *arg)
 #ifdef RG_POTENTIOMETER_ENABLED
     int64_t next_potentiometer_update = 0;
     int last_potentiometer_volume = -1000;
+    int64_t pot_last_change = 0;
+    int pot_last_raw = 0;
+    bool pot_log_pending = false;
 #endif
 
     memset(debounce, 0xFF, sizeof(debounce));
@@ -481,11 +484,18 @@ static void input_task(void *arg)
                     {
                         rg_audio_set_volume(volume);
                         last_potentiometer_volume = volume;
-                        RG_LOGD("Potentiometer adjusted volume to %d%% (raw: %d)\n", volume, raw_value);
+                        pot_last_raw = raw_value;
+                        pot_last_change = rg_system_timer();
+                        pot_log_pending = true;
                     }
                 }
             }
             next_potentiometer_update = rg_system_timer() + RG_POTENTIOMETER_UPDATE_INTERVAL;
+        }
+        if (pot_log_pending && rg_system_timer() - pot_last_change >= 500000)
+        {
+            RG_LOGI("Volume set to %d%% (potentiometer, raw: %d)", last_potentiometer_volume, pot_last_raw);
+            pot_log_pending = false;
         }
 #endif
         rg_task_delay(10);

@@ -196,7 +196,8 @@ void rg_audio_set_volume(int percent)
     if (audio.driver->set_volume)
         audio.driver->set_volume(audio.volume);
     rg_settings_set_number(NS_GLOBAL, SETTING_VOLUME, audio.volume);
-    RG_LOGI("Volume set to %d%%\n", audio.volume);
+    // Not logged here: the potentiometer path calls this every 100 ms
+    // while the knob turns. Callers log settled/discrete changes.
 }
 
 bool rg_audio_get_mute(void)
