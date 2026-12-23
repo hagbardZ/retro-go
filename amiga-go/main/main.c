@@ -302,9 +302,17 @@ static void render_surface(void)
         uint16_t *dst = (uint16_t *)((uint8_t *)surface->data + y * surface->stride);
 
         amiga_render_line_rgb565(src_row * 2, line);
-        for (int x = 0; x < OUTPUT_WIDTH; x++) {
-            int sx = crop + x * step;
-            dst[x] = (sx < width) ? line[sx] : 0;
+        const uint16_t *src = line + crop;
+        int x_limit = width > crop ? (width - 1 - crop) / step + 1 : 0;
+        if (x_limit > OUTPUT_WIDTH) {
+            x_limit = OUTPUT_WIDTH;
+        }
+        for (int x = 0; x < x_limit; x++) {
+            dst[x] = *src;
+            src += step;
+        }
+        for (int x = x_limit; x < OUTPUT_WIDTH; x++) {
+            dst[x] = 0;
         }
     }
 }

@@ -29,6 +29,7 @@
 #include "amiga_internal.h"
 
 static const uint8_t *s_rmap[256];
+static const uint8_t *s_imm[256];         /* s_rmap where fetches defer ami.bus, else NULL */
 static uint8_t *s_wmap[256];
 static uint8_t s_wait[256];           /* the 68EC020's waits, by bank (0: none) */
 
@@ -173,6 +174,7 @@ void mem_update_map(void)
 {
     s_fetched_valid = false;
     memset(s_rmap, 0, sizeof(s_rmap));
+    memset(s_imm, 0, sizeof(s_imm));
     memset(s_wmap, 0, sizeof(s_wmap));
     memset(s_wait, 0, sizeof(s_wait));
     memset(s_contended, 0, sizeof(s_contended));
@@ -209,6 +211,9 @@ void mem_update_map(void)
     }
     for (uint32_t b = 0xF8; b < 0x100; b++) {
         s_rmap[b] = ami.rom + ((b << 16) & (ami.rom_size - 1));
+    }
+    for (uint32_t b = 0; b < 256; b++) {
+        s_imm[b] = (s_rmap[b] && s_contended[b] == ON_CHIP_BUS) ? s_rmap[b] : NULL;
     }
 }
 
@@ -485,17 +490,20 @@ unsigned int AMI_HOT m68k_read_immediate_16(unsigned int a)
          * passes, the prefetched bne opcode $66F8 does not and the poll
          * never ends). Commit the previous fetch only, keep this one
          * pending; the bus waits above still count the fetch cycle. */
-        const uint8_t *p = s_rmap[a >> 16];
-        bus_cycle(a);
-        uint16_t w = p ? rd16(p, a & 0xFFFF) : (uint16_t)slow_read16(a);
-        if (p && s_contended[a >> 16] == ON_CHIP_BUS) {
+        const uint8_t *p = s_imm[a >> 16];
+        if (p) {
+            bus_cycle(a);
+            uint16_t w = rd16(p, a & 0xFFFF);
             if (s_fetched_valid) {
                 ami.bus = s_fetched;
             }
             s_fetched = w;
             s_fetched_valid = true;
+            return w;
         }
-        return w;
+        p = s_rmap[a >> 16];
+        bus_cycle(a);
+        return p ? rd16(p, a & 0xFFFF) : (uint16_t)slow_read16(a);
 #else
         return m68k_read_memory_16(a);
 #endif

@@ -661,6 +661,51 @@ void floppy_sync(int at)
             continue;
         }
         d->frac += d->fast ? cycles * 8 : cycles;
+        if (d == r && !dk.active && !(ami.adkcon & ADK_WORDSYNC)) {
+            /* DMA idle, no WORDSYNC: word_passes would only shift
+             * each word and compare it with the sync word. Advance
+             * to the same end state in one step (the sync latch is
+             * set if any skipped word matched). */
+            int n = d->frac / WORD_CYCLES;
+            if (n > 0) {
+                int track = d->cylinder * 2 + s_side;
+                if (d->mfm_track != track) {
+                    load_track(d, track);
+                }
+            }
+            if (n > 0 && d->track_words > 0) {
+                d->frac -= n * WORD_CYCLES;
+                bool seen = false;
+                int p = d->pos, remain = n;
+                while (remain > 0) {
+                    int chunk = d->track_words - p;
+                    if (chunk > remain) {
+                        chunk = remain;
+                    }
+                    for (int i = 0; i < chunk; i++) {
+                        if (d->mfm[p + i] == dk.sync) {
+                            seen = true;
+                        }
+                    }
+                    p += chunk;
+                    remain -= chunk;
+                    if (p >= d->track_words) {
+                        p = 0;
+                        if (d->selected) {
+                            cia_flag(&cia[1]);      /* an index pulse */
+                        }
+                    }
+                }
+                d->pos = p;
+                dk.shift = d->mfm[p == 0 ? d->track_words - 1 : p - 1];
+                dk.byte_ready = true;
+                dk.wordequal = dk.shift == dk.sync;
+                if (seen) {
+                    ami_set_intreq(INT_DSKSYN);
+                }
+                continue;
+            }
+        }
         while (d->frac >= WORD_CYCLES) {
             d->frac -= WORD_CYCLES;
             if (d == r) {

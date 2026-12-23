@@ -1001,7 +1001,8 @@ AMI_HOT void display_line_end(void)
     /* the sprites showing their data on this line */
     int nspr = 0, nw = spr_words();
     uint8_t num[8];
-    for (int i = 0; i < (ecs_shres ? 4 : 8) && (x0 < x1 || brd) && sprites_shown(bpl); i++) {
+    bool shown = (x0 < x1 || brd) && (s.vwin || brd);
+    for (int i = 0; i < (ecs_shres ? 4 : 8) && shown; i++) {
         const sprite_t *sp = &s.spr[i];
         if (sp->armed) {
             num[nspr++] = (uint8_t)(i | ((i & 1) && (sp->ctl & 0x80) ? 0x80 : 0));

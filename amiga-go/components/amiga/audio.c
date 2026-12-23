@@ -225,10 +225,14 @@ void audio_write(uint32_t reg, uint16_t v)
     }
 }
 
-/* One pole: y += (x - y) * a / 256 */
+/* One pole: y += (x - y) * a / 256. In 32 bits: the inputs are bounded
+ * by two channels at full sample and volume (|x| <= 2 * 128 * 64), the
+ * state is a convex combination of past inputs x * 256, so
+ * |x * 256 - *y| <= 2 * 256 * 16384 and times a (<= 119) stays inside
+ * int32. (On the ESP32 a 64-bit multiply is a library call.) */
 static inline int32_t pole(int32_t *y, int32_t x, int32_t a)
 {
-    *y += (int32_t)(((int64_t)(x * 256 - *y) * a) >> 8);
+    *y += ((x * 256 - *y) * a) >> 8;
     return *y >> 8;
 }
 
