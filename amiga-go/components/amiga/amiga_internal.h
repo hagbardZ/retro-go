@@ -194,6 +194,8 @@ bool mem_poll_loop(uint32_t pc);
  */
 void bus_line_start(void);
 void bus_take(int at);
+void bus_take_mask(int at, uint8_t mask);
+void bus_take_units(int at, int units, uint8_t mask);
 bool bus_waited_over(int t);        /* the 68000's last access waited for DMA from before t to t or later */
 /* Bytes between the host and the 68000's memory (words there in host order) */
 void mem_copy_to(uint32_t a, const uint8_t *src, uint32_t len);

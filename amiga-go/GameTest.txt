@@ -1,0 +1,77 @@
+RoboCop3 (Guru)
+Grand Monster Slam (Sound, works, but black screen only) (FSUAE works)
+Ninja Warriors (Taito + Sales Curve + Random Access + Virgin) B.adf black screen
+Space Quest (Sierra).adf -> erst Software Error .. dann cancel ->GURU MEDITATION
+
+Paperboy (1989)(Elite)[cr Defjam - CCS][f 512k ACU][m TCC].adf -> GRafik gestört
+
+
+RickDangerous2 (doesnt work, other release works) ->deleted
+
+
+Speedball 2.adf -> Black Screen 
+Speedball 2 - Brutal Deluxe v1.00 (1991-01-07)(Image Works)[cr CLS - RZR].adf -> Black Screen
+Speedball 2 - Brutal Deluxe CD32 (1995)(Renegade)(AGA)[CD32 rip].adf -> Kickstart Disc only
+Speedball 2 (Mirrorsoft + Bitmap Brothers + Image Works).adf -> Black Screen, FSUAE WORKS
+
+Zool 1 (Gremlin) A.adf ->slow start, Sprites defect ->deleted
+
+X-Out (Rainbow Arts) A.adf -> hangs after intro -> deleted
+
+
+
+Summer Games (1992)(U.S. Gold)[cr CSL].adf -> Black Screen, works in FSUAE->deleted
+Gaunlet3 (scheint nach Code zu fragen ???) ->deleted
+Chambers of Shaolin (Grandslam)  läuftnicht weil >Kickstart2.0 erforderlich
+
+
+
+WORKING GAMES (tested):
+Another World (Delphine + U.S. Gold) A.adf
+Battle Isle (Blue Byte + Ubi Soft) A.adf
+Budokan (Electronic Arts) A.adf
+Nitro (Psygnosis) A.adf -> works - disc change at flicker !!!! else ->(Pyogenesis) (Guru)(#00000003.800041f9)
+Blood Money (1989)(Psygnosis)[cr Orb](Disk 1 of 2).adf
+Defender of the Crown Disk01.adf
+Rick Dangerous 2 (Core + MicroStyle).adf WORKS !!!!
+Mortal Kombat 2 (Midway + Probe + Acclaim) A.adf ->WORKS
+Giana Sisters special edition (Reimagine) A.adf ->works
+Monkey Island 2 - LeChuck's Revenge v1.0 (1992-04-27)(Softgold)(DE)(Disk 01 of 11)[cr Crack Inc].adf ->works
+Nebulus (1988)(Hewson).adf ->WORKS
+Pac-Mania.adf
+P.O.W. (Actionware).adf
+Pinball Dreams (Digital Illusions + 21st Century) A.adf
+Paperboy.adf
+Paperboy 2.adf
+Police Quest - In Pursuit of the Death Angel.adf
+Rampage (Bally Midway + Monarch + Activision).adf
+Shadow of Beast 1 (Reflections + Psygnosis) A.adf
+Shadow of Beast 2 (Reflections + Psygnosis) A.adf
+Shadow of Beast 3 (Reflections + Psygnosis) A.adf
+Shufflepuck Cafe v1.0 (1989)(Broderbund - Domark)[cr Flashtro][t +1 Flashtro].adf
+Shadow Warrior.adf
+Silkworm.adf
+Space Quest 2 (Sierra).adf
+Space Quest 3 (Sierra) A.adf
+Space Racer (1988)(Loriciels)[cr Air Crackers].adf
+Stunt Car Racer.adf
+Speedball 1 (Mirrorsoft + Bitmap Brothers + Image Works).adf
+Summer Games II (1992)(U.S. Gold)[cr CSL].adf
+Superfrog (Team 17) A.adf
+Test Drive.ADF
+Tetris (Infogrames).adf
+Tower of Babel.adf
+Tron 5000 (Softgang).adf
+Turrican 1 (Factor 5 + Rainbow Arts).adf
+Turrican 2 (Factor 5 + Rainbow Arts).adf
+Turrican 3 (Rainbow Arts + Factor 5 + Softgold) A.adf
+TWINTRIS.ADF
+Wing Commander (Origin) A.adf
+Wings of Fury.adf
+Wings of Fury (1990)(Broderbund)[h][Wings of Fury II].adf
+Xenon.adf
+Xenon 2 (Mirrorsoft + Assembly Line + Bitmap Brothers + Image Works) A.adf
+Xmas Lemmings 1991 (DMA Design + Psygnosis).adf
+Z-Out (Advantec + Rainbow Arts).adf
+Zak McKracken and the Alien Mindbenders (1988)(Lucasfilm)(DE)(Disk 1 of 2)[a savegame].adf
+Zool 2 (Warp Factory + Gremlin) A.adf

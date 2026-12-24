@@ -35,7 +35,8 @@ typedef struct {
     uint32_t left;                      /* words of the buffer to go */
     uint16_t dat;                       /* the word playing */
     int byte;                           /* 0 its high byte, 1 the low */
-    int32_t cnt;                        /* 1/256 colour clocks of the byte left */
+    int32_t exp;                        /* when the byte ends: 1/256 cck from the current line's start */
+    bool fresh;                         /* started during this line (exp already line-relative) */
     bool dma;                           /* playing from memory */
     bool drain;                         /* its DMA went off: the word finishing */
     bool playing;
@@ -45,6 +46,7 @@ typedef struct {
 static struct {
     chan_t ch[4];
     int32_t period;                     /* 1/256 colour clocks a sample */
+    int32_t prev_dur;                   /* the previous line's length, for exp rebasing */
     int32_t sample_left;
     int32_t acc_l, acc_r;               /* (2 x 8192 x a period: fits, and no 64-bit division) */
     int32_t lp1_l, lp1_r, lp2_l, lp2_r, lp3_l, lp3_r;   /* the filters (x 256) */
@@ -132,15 +134,16 @@ static void start_dma(int c)
     ch->left = 0;
     fetch(c);
     ch->byte = 0;
-    ch->cnt = period_of(ch) * 256;
+    ch->exp = period_of(ch) * 256;
+    ch->fresh = true;
     if (attached(c) & ATT_VOL) {
         modulate(c, false);
     }
     set_out(ch);
 }
 
-/* A byte played out (attached: a word's half used) */
-static void next_byte(int c)
+/* A byte played out at line-relative time t (attached: a word's half used) */
+static void next_byte(int c, int32_t t)
 {
     chan_t *ch = &au.ch[c];
     int att = attached(c);
@@ -169,7 +172,7 @@ static void next_byte(int c)
         ami_set_intreq((uint16_t)(INT_AUD0 << c));
         return;
     }
-    ch->cnt = period_of(ch) * 256;
+    ch->exp = t + period_of(ch) * 256;
     set_out(ch);
 }
 
@@ -212,7 +215,8 @@ void audio_write(uint32_t reg, uint16_t v)
             ch->dat = v;
             ch->drain = false;
             ch->byte = 0;
-            ch->cnt = period_of(ch) * 256;
+            ch->exp = period_of(ch) * 256;
+            ch->fresh = true;
             ch->playing = true;
             if (attached(c) & ATT_VOL) {
                 modulate(c, false);
@@ -264,22 +268,44 @@ static void emit(void)
 
 AMI_HOT void audio_line(void)
 {
-    int32_t remaining = ami_line_cck(ami.line) * 256;
+    int32_t dur = ami_line_cck(ami.line) * 256;
+    int32_t remaining = dur;
+    int32_t t = 0;
+    /* carried-over expiries were relative to the previous line's start */
+    for (int c = 0; c < 4; c++) {
+        chan_t *ch = &au.ch[c];
+        if (ch->playing && !ch->fresh) {
+            ch->exp -= au.prev_dur;
+        }
+        ch->fresh = false;
+    }
+    au.prev_dur = dur;
+    int nxt = -1;
+    int32_t nxt_exp = 0;
+    for (int c = 0; c < 4; c++) {
+        if (au.ch[c].playing && (nxt < 0 || au.ch[c].exp < nxt_exp)) {
+            nxt = c;
+            nxt_exp = au.ch[c].exp;
+        }
+    }
     while (remaining > 0) {
         int32_t step = remaining < au.sample_left ? remaining : au.sample_left;
-        for (int c = 0; c < 4; c++) {
-            if (au.ch[c].playing && au.ch[c].cnt < step) {
-                step = au.ch[c].cnt;
-            }
+        if (nxt >= 0 && nxt_exp - t < step) {
+            step = nxt_exp - t;
         }
         au.acc_l += (au.ch[0].out + au.ch[3].out) * step;
         au.acc_r += (au.ch[1].out + au.ch[2].out) * step;
         remaining -= step;
         au.sample_left -= step;
-        for (int c = 0; c < 4; c++) {
-            chan_t *ch = &au.ch[c];
-            if (ch->playing && (ch->cnt -= step) <= 0) {
-                next_byte(c);
+        t += step;
+        while (nxt >= 0 && nxt_exp <= t) {
+            next_byte(nxt, t);
+            nxt = -1;
+            for (int c = 0; c < 4; c++) {
+                if (au.ch[c].playing && (nxt < 0 || au.ch[c].exp < nxt_exp)) {
+                    nxt = c;
+                    nxt_exp = au.ch[c].exp;
+                }
             }
         }
         if (au.sample_left <= 0) {

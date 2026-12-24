@@ -163,8 +163,7 @@ static void take_slots(int at)
     if (ami.cpu_shift) {
         ami.stall += 2 * SLOT_WAIT;
     } else {
-        bus_take(at);
-        bus_take(at + 4);
+        bus_take_mask(at, 0x3);
     }
 }
 

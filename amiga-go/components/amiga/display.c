@@ -147,6 +147,8 @@ static struct {
     uint32_t late_value[NCOLORS];
     int ncolors;                    /* 32, AGA 256 */
     uint32_t color[NCOLORS];        /* 24-bit, as the line began */
+    uint32_t color_now[NCOLORS];    /* latest value by write order (see log_color) */
+    bool changes_ordered;           /* this line's writes arrived in beam order */
     uint32_t pal_hash;              /* their hash (each colour's, XORed) */
 
     /* collisions */
@@ -449,6 +451,7 @@ void display_line_start(void)
 {
     s.fetched = false;
     s.changes = 0;
+    s.changes_ordered = true;
     int vstart, vstop, hstart, hstop;
     diw(&vstart, &vstop, &hstart, &hstop);
     if (ami.line == 0) {
@@ -567,16 +570,9 @@ AMI_HOT void display_fetch(void)
     if (!ami.aga && planes > (shres ? 1 : hires ? 2 : 4)) {
         int r = shres ? 4 : hires ? 2 : 1, units = words / r;
         int at = ami.line_start + 2 * (start & ~1);
-        for (int u = 0; u < units; u++, at += 16) {
-            for (int pos = 0; pos < 8; pos += 2) {
-                bool taken = shres ? true
-                             : hires ? (pos == 2 || pos == 6 || planes >= 4)
-                                     : (pos == 6 || (pos == 2 && planes >= 6));
-                if (taken) {
-                    bus_take(at + 2 * pos);
-                }
-            }
-        }
+        /* bit k: the slot at + 2 * (2 * k) == e + k in this unit */
+        uint8_t mask = shres ? 0xF : hires ? (planes >= 4 ? 0xF : 0xA) : (planes >= 6 ? 0xA : 0x8);
+        bus_take_units(at, units, mask);
     }
 }
 
@@ -605,6 +601,7 @@ static void log_color(int reg, uint16_t v, int at)
         uint32_t now = (s.late[reg >> 5] & (1u << (reg & 31))) ? s.late_value[reg] : s.color[reg];
         s.late[reg >> 5] |= 1u << (reg & 31);
         s.late_value[reg] = written_color(now, v);
+        s.color_now[reg] = s.late_value[reg];
         return;
     }
     /* where it goes (the copper's writes can be ahead of the CPU's) */
@@ -612,12 +609,23 @@ static void log_color(int reg, uint16_t v, int at)
     while (i > 0 && s.change[i - 1].x > x) {
         i--;
     }
-    /* the same colour again changes nothing */
-    uint32_t now = s.color[reg];
-    for (int j = i - 1; j >= 0; j--) {
-        if (s.change[j].reg == reg) {
-            now = s.change[j].rgb;
-            break;
+    /* The same colour again changes nothing. The current value is the
+     * last change for this register at or before x: while this line's
+     * writes arrived in beam order that is color_now (write order ==
+     * beam order); an out-of-order write falls back to scanning. */
+    uint32_t now;
+    if (s.changes_ordered && i == s.changes) {
+        now = s.color_now[reg];
+    } else {
+        if (i < s.changes) {
+            s.changes_ordered = false;
+        }
+        now = s.color[reg];
+        for (int j = i - 1; j >= 0; j--) {
+            if (s.change[j].reg == reg) {
+                now = s.change[j].rgb;
+                break;
+            }
         }
     }
     uint32_t c = written_color(now, v);
@@ -627,6 +635,7 @@ static void log_color(int reg, uint16_t v, int at)
     memmove(&s.change[i + 1], &s.change[i], (s.changes - i) * sizeof(change_t));
     s.change[i] = (change_t){ (uint16_t)x, (uint8_t)reg, c };
     s.changes++;
+    s.color_now[reg] = c;
 }
 
 void display_write(uint32_t reg, uint16_t v, int at)
@@ -830,15 +839,14 @@ static uint16_t lores16(uint32_t v)
 }
 
 /* Lores pixels L..L+15 inside the window (bit 15: L) */
-static uint16_t win16(int L, int hstart, int hstop)
+static inline uint16_t win16(int L, int hstart, int hstop)
 {
-    uint16_t m = 0;
-    for (int i = 0; i < 16; i++) {
-        if (L + i >= hstart && L + i < hstop) {
-            m |= (uint16_t)(0x8000 >> i);
-        }
+    int lo = L > hstart ? L : hstart;
+    int hi = L + 16 < hstop ? L + 16 : hstop;
+    if (hi <= lo) {
+        return 0;
     }
-    return m;
+    return (uint16_t)(0xFFFFu >> (lo - L)) & (uint16_t)(0xFFFFu << (16 - (hi - L)));
 }
 
 /* The playfields' matches at lores pixels L..L+15 */
@@ -966,6 +974,7 @@ static inline void set_line_color(int i, uint32_t c)
         s.pal_hash ^= color_hash(i, s.color[i]) ^ color_hash(i, c);
         s.color[i] = c;
     }
+    s.color_now[i] = c;
 }
 
 /* The colours as the next line begins: this line's changes applied */

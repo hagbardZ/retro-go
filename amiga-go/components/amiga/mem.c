@@ -81,6 +81,51 @@ void bus_take(int at)
     }
 }
 
+/* Slots e..e+3 taken at `at` (mask bit k: slot e+k): the display fetch
+ * and the copper take several in a row, one call instead of many. */
+void bus_take_mask(int at, uint8_t mask)
+{
+    int e = (at - ami.line_start) >> 2;     /* (h / 2) */
+    if (e < 0 || e >= EVEN_SLOTS) {
+        return;
+    }
+    bool any = false;
+    for (int k = 0; k < 4; k++) {
+        if ((mask & (1u << k)) && e + k < EVEN_SLOTS) {
+            s_taken[e + k] = true;
+            any = true;
+        }
+    }
+    if (any) {
+        s_any_taken = s_stale = true;
+    }
+}
+
+/* `units` fetch units from `at`, 4 slots apart, mask as above: the
+ * whole line's bitplane slots in one call. */
+void bus_take_units(int at, int units, uint8_t mask)
+{
+    int e = (at - ami.line_start) >> 2;     /* (h / 2) */
+    bool any = false;
+    for (int u = 0; u < units; u++, e += 4) {
+        if (e >= EVEN_SLOTS) {
+            break;
+        }
+        if (e < 0) {
+            continue;
+        }
+        for (int k = 0; k < 4; k++) {
+            if ((mask & (1u << k)) && e + k < EVEN_SLOTS) {
+                s_taken[e + k] = true;
+                any = true;
+            }
+        }
+    }
+    if (any) {
+        s_any_taken = s_stale = true;
+    }
+}
+
 /* Each colour clock's wait: past the taken even slots from it on, 4 clocks
  * each. (Not the 2 clocks a 68000 on an odd colour clock would wait for the
  * even one, which a PAL line's 227 bring about from line to line: with them
@@ -518,6 +563,14 @@ unsigned int AMI_HOT m68k_read_immediate_16(unsigned int a)
 unsigned int AMI_HOT m68k_read_immediate_32(unsigned int a)
 {
     if (!ami.cpu_shift) {
+#if M68K_EMULATE_PREFETCH
+        const uint8_t *p = s_imm[a >> 16];
+        if (p && (a & 0xFFFF) <= 0xFFFC) {
+            bus_cycle(a);
+            bus_cycle(a);
+            return ((uint32_t)rd16(p, a & 0xFFFF) << 16) | cpu_bus_word(a, rd16(p, (a & 0xFFFF) + 2));
+        }
+#endif
         return m68k_read_memory_32(a);
     }
     ic_word(a);

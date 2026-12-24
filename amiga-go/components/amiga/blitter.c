@@ -141,9 +141,216 @@ static bool blit_zero_fast(void)
     return true;
 }
 
+/* Pass-through minterms (lf F0/CC/AA copy A/B/C to D): copy each row
+ * with one memcpy (or, for a shifted A, a branch-free shift loop),
+ * under the same disjoint/no-wrap guards as the zero fast path (the
+ * general loop's interleaved reads would otherwise see
+ * already-written words). Shadow of the Beast III moves its scrolling
+ * tiles this way, mostly shifted for sub-word scroll positions.
+ * Returns false when the general loop must run. */
+static bool blit_copy_fast(void)
+{
+    uint16_t con0 = blit.con0, con1 = blit.con1;
+    int src = (con0 & 0xFF) == 0xF0 ? A : (con0 & 0xFF) == 0xCC ? B : (con0 & 0xFF) == 0xAA ? C : -1;
+    if (src < 0 || (con1 & (DESC | IFE | EFE)) || blit.width == 0 || blit.height == 0) {
+        return false;
+    }
+    int ash = con0 >> 12;
+    if (src == A && ash == 0 && (blit.afwm != 0xFFFF || blit.alwm != 0xFFFF)) {
+        return false;
+    }
+    if (src == B && (con1 >> 12) != 0) {
+        return false;
+    }
+    bool use[4] = { (con0 & USEA) != 0, (con0 & USEB) != 0, (con0 & USEC) != 0, (con0 & USED) != 0 };
+    if (!use[src] || !use[D]) {
+        return false;
+    }
+    /* the shifted loop reads no B or C words on the way */
+    bool shifted = src == A && ash != 0;
+    if (shifted && (use[B] || use[C])) {
+        return false;
+    }
+    uint32_t w = blit.width, h = blit.height;
+    uint32_t span[4], start[4];
+    uint32_t mask = ami.chip_mask;
+    for (int i = 0; i < 4; i++) {
+        if (!use[i]) {
+            continue;
+        }
+        int32_t stride = 2 * (int32_t)w + blit.mod[i];
+        if (stride < 0) {
+            return false;               /* rows would retrace: general loop */
+        }
+        start[i] = blit.pt[i] & mask;
+        span[i] = (h - 1) * (uint32_t)stride + 2 * w;
+        if (start[i] + span[i] > ami.chip_size) {
+            return false;               /* wraps chip RAM */
+        }
+    }
+    for (int i = 0; i < 3; i++) {
+        if (use[i] && start[i] < start[D] + span[D] && start[D] < start[i] + span[i]) {
+            return false;               /* source overlaps destination */
+        }
+    }
+    uint32_t sstride = 2 * w + blit.mod[src];
+    if (sstride & 1) {
+        return false;                   /* row starts would misalign the word scans */
+    }
+    if (shifted && (blit.mod[D] & 1)) {
+        return false;
+    }
+    /* the dat registers end holding each channel's last read word */
+    for (int i = 0; i < 3; i++) {
+        if (use[i]) {
+            blit.dat[i] = chip_read16(blit.pt[i] + (h - 1) * (2 * w + blit.mod[i]) + (w - 1) * 2);
+        }
+    }
+    uint32_t dstride = 2 * w + blit.mod[D];
+    bool zero = true;
+    if (shifted) {
+        const uint16_t *s = (const uint16_t *)(ami.chip + start[A]);
+        uint16_t *d = (uint16_t *)(ami.chip + start[D]);
+        uint16_t aold = 0;
+        for (uint32_t y = 0; y < h; y++) {
+            const uint16_t *sw = s;
+            uint16_t *dw = d;
+            /* first (and, for w == 1, also last) word: the masks, as
+             * in the general loop (aold carries the masked word) */
+            uint16_t am = *sw++ & blit.afwm;
+            if (w == 1) {
+                am &= blit.alwm;
+            }
+            uint16_t a = (uint16_t)((((uint32_t)aold << 16) | am) >> ash);
+            aold = am;
+            *dw++ = a;
+            zero &= a == 0;
+            for (uint32_t x = 1; x + 1 < w; x++) {
+                am = *sw++;
+                a = (uint16_t)((((uint32_t)aold << 16) | am) >> ash);
+                aold = am;
+                *dw++ = a;
+                zero &= a == 0;
+            }
+            if (w > 1) {
+                am = *sw & blit.alwm;
+                a = (uint16_t)((((uint32_t)aold << 16) | am) >> ash);
+                aold = am;
+                *dw = a;
+                zero &= a == 0;
+            }
+            s = (const uint16_t *)((const uint8_t *)sw + blit.mod[A] + (w > 1 ? 2 : 0));
+            d = (uint16_t *)((uint8_t *)dw + blit.mod[D] + (w > 1 ? 2 : 0));
+        }
+    } else {
+        const uint8_t *srow = ami.chip + start[src];
+        for (uint32_t y = 0; y < h && zero; y++, srow += sstride) {
+            const uint16_t *sw = (const uint16_t *)srow;
+            for (uint32_t x = 0; x < w; x++) {
+                if (sw[x]) {
+                    zero = false;
+                    break;
+                }
+            }
+        }
+        uint8_t *d = ami.chip + start[D];
+        const uint8_t *s = ami.chip + start[src];
+        for (uint32_t y = 0; y < h; y++, d += dstride, s += sstride) {
+            memcpy(d, s, 2 * w);
+        }
+    }
+    for (int i = 0; i < 4; i++) {
+        if (use[i]) {
+            blit.pt[i] += h * (2 * w) + h * (uint32_t)blit.mod[i];
+        }
+    }
+    blit.zero = zero;
+    return true;
+}
+
+/* Cookie-cut blits (lf CA: (A&B)|(~A&C), the pasted-sprite shape
+ * Twintris draws its pieces with) at zero shift: branch-free loop over
+ * direct pointers. Reads precede the write per word, exactly as the
+ * general loop, so overlapping channels behave the same. Only with
+ * non-negative even strides and no chip-RAM wrap. */
+static bool blit_cookie_fast(void)
+{
+    uint16_t con0 = blit.con0, con1 = blit.con1;
+    if ((con0 & 0xFF) != 0xCA || (con1 & (DESC | IFE | EFE)) || (con0 >> 12) != 0 || (con1 >> 12) != 0 ||
+        blit.width == 0 || blit.height == 0) {
+        return false;
+    }
+    if ((con0 & (USEA | USEB | USEC | USED)) != (USEA | USEB | USEC | USED)) {
+        return false;
+    }
+    uint32_t w = blit.width, h = blit.height;
+    uint32_t start[4];
+    uint32_t mask = ami.chip_mask;
+    for (int i = 0; i < 4; i++) {
+        int32_t stride = 2 * (int32_t)w + blit.mod[i];
+        if (stride < 0 || (blit.mod[i] & 1)) {
+            return false;
+        }
+        start[i] = blit.pt[i] & mask;
+        if (start[i] + (h - 1) * (uint32_t)stride + 2 * w > ami.chip_size) {
+            return false;               /* wraps chip RAM */
+        }
+    }
+    for (int i = 0; i < 3; i++) {
+        blit.dat[i] = chip_read16(blit.pt[i] + (h - 1) * (2 * w + blit.mod[i]) + (w - 1) * 2);
+    }
+    const uint16_t *ap = (const uint16_t *)(ami.chip + start[A]);
+    const uint16_t *bp = (const uint16_t *)(ami.chip + start[B]);
+    const uint16_t *cp = (const uint16_t *)(ami.chip + start[C]);
+    uint16_t *dp = (uint16_t *)(ami.chip + start[D]);
+    bool zero = true;
+    for (uint32_t y = 0; y < h; y++) {
+        const uint16_t *aw = ap, *bw = bp, *cw = cp;
+        uint16_t *dw = dp;
+        uint16_t am = *aw++ & blit.afwm;
+        if (w == 1) {
+            am &= blit.alwm;
+        }
+        uint16_t d = (uint16_t)((am & *bw) | (~am & *cw));
+        bw++;
+        cw++;
+        *dw++ = d;
+        zero &= d == 0;
+        for (uint32_t x = 1; x + 1 < w; x++) {
+            am = *aw++;
+            d = (uint16_t)((am & *bw) | (~am & *cw));
+            bw++;
+            cw++;
+            *dw++ = d;
+            zero &= d == 0;
+        }
+        if (w > 1) {
+            am = *aw & blit.alwm;
+            d = (uint16_t)((am & *bw) | (~am & *cw));
+            *dw = d;
+            zero &= d == 0;
+        }
+        ap = (const uint16_t *)((const uint8_t *)aw + blit.mod[A] + (w > 1 ? 2 : 0));
+        bp = (const uint16_t *)((const uint8_t *)bw + blit.mod[B] + (w > 1 ? 2 : 0));
+        cp = (const uint16_t *)((const uint8_t *)cw + blit.mod[C] + (w > 1 ? 2 : 0));
+        dp = (uint16_t *)((uint8_t *)dw + blit.mod[D] + (w > 1 ? 2 : 0));
+    }
+    for (int i = 0; i < 4; i++) {
+        blit.pt[i] += h * (2 * w) + h * (uint32_t)blit.mod[i];
+    }
+    blit.zero = zero;
+    return true;
+}
+
 static int blit_area(void)
 {
     if (blit_zero_fast()) {
+        return (int)(blit.width * blit.height) * s_word_cck[(blit.con0 >> 8) & 0xF];
+    }
+    if (blit_copy_fast()) {
+        return (int)(blit.width * blit.height) * s_word_cck[(blit.con0 >> 8) & 0xF];
+    }
+    if (blit_cookie_fast()) {
         return (int)(blit.width * blit.height) * s_word_cck[(blit.con0 >> 8) & 0xF];
     }
     uint16_t con0 = blit.con0, con1 = blit.con1;
